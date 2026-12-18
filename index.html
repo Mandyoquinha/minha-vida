@@ -511,13 +511,22 @@ function wpick(items) { // [{w:number, ...}]
   return items[items.length - 1];
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+/* Todo dinheiro é guardado numa base única; a tela mostra a moeda real do país. */
+function moedaAtual() {
+  const p = DATA.paises.find(x => x.k === (S ? S.pais : "br"));
+  return (p && p.moeda) || { s: "R$", t: 1, d: 2 };
+}
 function money(n) {
-  const neg = n < 0; const a = Math.abs(Math.round(n));
+  const m = moedaAtual();
+  const neg = n < 0; const a = Math.abs(n) * (m.t || 1);
+  const dec = m.d == null ? 2 : m.d;
+  const limpar = x => x.replace(/\.?0+$/, "").replace(".", ",");
   let s;
-  if (a >= 1e9) s = (a / 1e9).toFixed(a >= 1e10 ? 1 : 2).replace(/\.?0+$/, "").replace(".", ",") + " bi";
-  else if (a >= 1e6) s = (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, "").replace(".", ",") + " mi";
-  else s = a.toLocaleString("pt-BR");
-  return (neg ? "-R$ " : "R$ ") + s;
+  if (a >= 1e9) s = limpar((a / 1e9).toFixed(a >= 1e10 ? 1 : dec)) + " bi";
+  else if (a >= 1e6) s = limpar((a / 1e6).toFixed(a >= 1e7 ? 1 : dec)) + " mi";
+  else if (dec === 0) s = Math.round(a).toLocaleString("pt-BR");
+  else s = a.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: dec });
+  return (neg ? "-" : "") + m.s + " " + s;
 }
 function pct(n) { return Math.round(n) + "%"; }
 /* ---------- estado global ---------- */
@@ -544,6 +553,8 @@ function garantir(s) {
   if (!Array.isArray(s.edu.pos)) s.edu.pos = [];
   if (!s.stats || typeof s.stats !== "object") s.stats = { happy: 50, health: 60, smarts: 50, looks: 50 };
   for (const k of STAT_KEYS) if (typeof s.stats[k] !== "number") s.stats[k] = 50;
+  if (typeof s.fertilidade !== "number") s.fertilidade = 1;
+  if (!s.sexualidade) s.sexualidade = "hetero";
   if (!Array.isArray(LEG.lives)) LEG.lives = [];
   if (!Array.isArray(LEG.unlocked)) LEG.unlocked = [];
   if (!LEG.stats) LEG.stats = { lives: 0, best: 0, deaths: {} };
@@ -622,36 +633,37 @@ function ageLabel(a) {
    ============================================================ */
 const DATA = {};
 
+/* moeda: s = símbolo, t = quanto vale 1 unidade da base (R$) nesta moeda, d = casas decimais */
 DATA.paises = [
-  { k: "br", nome: "Brasil", bandeira: "🇧🇷", riqueza: 0.85, custos: 0.8,
+  { k: "br", nome: "Brasil", bandeira: "🇧🇷", riqueza: 0.85, custos: 0.8, moeda: { s: "R$", t: 1, d: 2 },
     m: ["Miguel", "Arthur", "Gael", "Théo", "Davi", "Bernardo", "Heitor", "Pedro", "Enzo", "João", "Lucca", "Gabriel", "Rafael", "Bruno", "Felipe", "Gustavo", "Lucas", "Matheus", "Vinícius", "Erick"],
     f: ["Alice", "Valentina", "Helena", "Laura", "Maitê", "Lívia", "Cecília", "Maria", "Ana", "Sophia", "Isabella", "Luiza", "Melissa", "Júlia", "Larissa", "Milena", "Camila", "Bruna", "Gabriela", "Beatriz"],
     sob: ["Silva", "Souza", "Oliveira", "Santos", "Pereira", "Costa", "Rodrigues", "Almeida", "Nascimento", "Lima", "Araújo", "Fernandes", "Carvalho", "Gomes", "Martins", "Rocha", "Ribeiro", "Alves", "Monteiro", "Barbosa"] },
-  { k: "pt", nome: "Portugal", bandeira: "🇵🇹", riqueza: 0.95, custos: 0.95,
+  { k: "pt", nome: "Portugal", bandeira: "🇵🇹", riqueza: 0.95, custos: 0.95, moeda: { s: "€", t: 0.16, d: 2 },
     f: ["Matilde", "Leonor", "Carolina", "Inês", "Beatriz", "Margarida", "Ana", "Francisca", "Raquel", "Sara", "Joana", "Catarina"],
     m: ["Martim", "Duarte", "Afonso", "Lucas", "Salvador", "Tomás", "Gustavo", "Rodrigo", "Miguel", "Diogo", "Vincent", "Leandro"],
     sob: ["Sousa", "Fernandes", "Torres", "Tavares", "Castro", "Almeida", "Pinto", "Ferreira", "Moreira", "Cardoso", "Teixeira", "Nogueira"] },
-  { k: "us", nome: "Estados Unidos", bandeira: "🇺🇸", riqueza: 1.25, custos: 1.3,
+  { k: "us", nome: "Estados Unidos", bandeira: "🇺🇸", riqueza: 1.25, custos: 1.3, moeda: { s: "US$", t: 0.18, d: 2 },
     f: ["Emma", "Olivia", "Ava", "Sophia", "Isabella", "Mia", "Charlotte", "Amelia", "Harper", "Evelyn", "Luna", "Grace"],
     m: ["Liam", "Noah", "Ethan", "Mason", "Logan", "James", "Elijah", "Benjamin", "Carter", "Owen", "Dylan", "Kyle"],
     sob: ["Smith", "Johnson", "Williams", "Brown", "Jones", "Miller", "Davis", "Wilson", "Moore", "Clark", "Reed", "Bryant"] },
-  { k: "jp", nome: "Japão", bandeira: "🇯🇵", riqueza: 1.1, custos: 1.15,
+  { k: "jp", nome: "Japão", bandeira: "🇯🇵", riqueza: 1.1, custos: 1.15, moeda: { s: "¥", t: 27, d: 0 },
     f: ["Yui", "Hina", "Sakura", "Aoi", "Rin", "Mei", "Hana", "Nanami", "Yuna", "Koharu"],
     m: ["Haruto", "Sota", "Yuto", "Riku", "Asahi", "Minato", "Kaito", "Ren", "Hinata", "Takumi"],
     sob: ["Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Nakamura", "Kobayashi", "Yamamoto", "Hasegawa"] },
-  { k: "de", nome: "Alemanha", bandeira: "🇩🇪", riqueza: 1.15, custos: 1.1,
+  { k: "de", nome: "Alemanha", bandeira: "🇩🇪", riqueza: 1.15, custos: 1.1, moeda: { s: "€", t: 0.16, d: 2 },
     f: ["Mia", "Emma", "Hannah", "Lea", "Lena", "Marie", "Anna", "Johanna", "Frieda", "Greta"],
     m: ["Elias", "Noah", "Leon", "Paul", "Finn", "Jonas", "Luca", "Felix", "Moritz", "Anton"],
     sob: ["Müller", "Schmidt", "Weber", "Fischer", "Wagner", "Becker", "Hoffmann", "Koch", "Richter", "Braun"] },
-  { k: "mx", nome: "México", bandeira: "🇲🇽", riqueza: 0.7, custos: 0.6,
+  { k: "mx", nome: "México", bandeira: "🇲🇽", riqueza: 0.7, custos: 0.6, moeda: { s: "MX$", t: 3.3, d: 2 },
     f: ["Valeria", "Regina", "Ximena", "Camila", "Luciana", "Marisol", "Antonella", "Renata", "Sofía", "Jimena"],
     m: ["Mateo", "Santiago", "Diego", "Emiliano", "Leonardo", "Sebastián", "Matías", "Andrés", "Rodrigo", "Emilio"],
     sob: ["García", "Hernández", "López", "Ramírez", "Cruz", "Morales", "Gutiérrez", "Ortiz", "Vargas", "Castillo"] },
-  { k: "ng", nome: "Nigéria", bandeira: "🇳🇬", riqueza: 0.55, custos: 0.45,
+  { k: "ng", nome: "Nigéria", bandeira: "🇳🇬", riqueza: 0.55, custos: 0.45, moeda: { s: "₦", t: 750, d: 0 },
     f: ["Amara", "Zainab", "Chidinma", "Adaeze", "Fatima", "Ngozi", "Halima", "Ifeoma", "Aisha", "Bisola"],
     m: ["Chinedu", "Ibrahim", "Emeka", "Yusuf", "Tunde", "Obinna", "Musa", "Kelechi", "Ade", "Femi"],
     sob: ["Okafor", "Adeyemi", "Balogun", "Eze", "Nwosu", "Abubakar", "Chukwu", "Olawale", "Danjuma", "Igwe"] },
-  { k: "kr", nome: "Coreia do Sul", bandeira: "🇰🇷", riqueza: 1.05, custos: 1.2,
+  { k: "kr", nome: "Coreia do Sul", bandeira: "🇰🇷", riqueza: 1.05, custos: 1.2, moeda: { s: "₩", t: 250, d: 0 },
     f: ["Seo-yeon", "Ji-woo", "Ha-eun", "Min-seo", "Ye-rin", "So-hee", "Da-eun", "Hye-jin", "Yu-jin", "Eun-ji"],
     m: ["Joon-ho", "Min-jun", "Seo-jun", "Do-hyun", "Ji-ho", "Hyun-woo", "Tae-yang", "Eun-seok", "Woo-jin", "Sang-min"],
     sob: ["Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Yoon", "Lim", "Han", "Oh"] }
@@ -684,7 +696,8 @@ DATA.traits = [
   { k: "carisma", nome: "Carismático", icone: "🗣️", desc: "+15% em entrevistas e fama" },
   { k: "perfeccionista", nome: "Perfeccionista", icone: "📐", desc: "Notas maiores, mas Felicidade cai mais" },
   { k: "sonhador", nome: "Sonhador", icone: "🌙", desc: "+Felicidade em viagens, mas dispersa nos estudos" },
-  { k: "mão-fechada", nome: "Mão fechada", icone: "🔒", desc: "Gasta 15% menos, mas presentear rende menos" }
+  { k: "mão-fechada", nome: "Mão fechada", icone: "🔒", desc: "Gasta 15% menos, mas presentear rende menos" },
+  { k: "rebelde", nome: "Rebelde", icone: "🖤", desc: "Atrito com os pais, crime rende mais, regras te irritam" }
 ];
 
 /* ============ 20-data-careers.js ============ */
@@ -851,6 +864,16 @@ function newLife(opts) {
   const baseYear = 1990 + ri(0, 26);
   const nome = opts.nome || makeName(p, gender);
 
+  /* aparência e fertilidade escolhidas na criação mudam a vida inteira */
+  const looksPorEscolha = {
+    "comum": () => ri(35, 65),
+    "alta": () => ri(65, 85),
+    "deslumbrante": () => ri(82, 97)
+  };
+  const looksFn = looksPorEscolha[opts.aparencia] || (() => ri(15, 95));
+  const fertPorEscolha = { "baixa": 0.55, "alta": 1.3 };
+  const fertilidade = fertPorEscolha[opts.fertilidade] || rf(0.75, 1.25);
+
   S = {
     phase: "alive",
     nome, genero: gender, apelido: nome.split(" ")[0],
@@ -861,9 +884,11 @@ function newLife(opts) {
       happy: ri(45, 95),
       health: ri(55, 98),
       smarts: clamp(ri(20, 80) + (fam.riqueza > 1 ? 5 : 0), 1, 99),
-      looks: ri(15, 95)
+      looks: looksFn()
     },
     familia: fam.k, familiaNome: fam.nome, ger: fam.ger,
+    fertilidade: Math.round(fertilidade * 100) / 100,
+    sexualidade: "hetero",
     money: Math.round(ri(0, 600) * fam.riqueza * p.riqueza),
     fame: 0, karma: 50,
     tracos: [],
@@ -880,6 +905,7 @@ function newLife(opts) {
     desafio: null, prisao: null, fugitivo: false, registro: false,
     semente: seed
   };
+  S.flags.profEscolinha = pick(p.f || p.m);
 
   // família
   const sob = S.nome.split(" ")[1] || "";
@@ -1115,7 +1141,8 @@ function dinheiroTick() {
   }
 
   if (S.idade < 14) {
-    if (chance(0.6)) { const g = Math.round(ri(50, 420) * c); addMoney(g); log(`🎁 <b>${money(g)}</b> entre presentes de aniversário e mesada dos tios.`, "money"); }
+    const fam = DATA.familias.find(f => f.k === S.familia) || { riqueza: 0.4 };
+    if (chance(0.6)) { const g = Math.round(ri(50, 420) * c * (0.35 + Math.min(fam.riqueza, 8) * 0.45)); addMoney(g); log(`🎁 <b>${money(g)}</b> entre presentes de aniversário e mesada dos tios.`, "money"); }
   }
   if (entrada || saida) {
     addMoney(entrada - saida);
@@ -1174,6 +1201,7 @@ function die(causa, detalhe) {
   annualBusy = false;
   let texto, icone;
   if (causa === "velhice") { icone = "🕊️"; texto = `Morreu de <b>velhice</b>, dormindo, aos ${S.idade} anos.`; }
+  else if (causa === "crise") { icone = "🌑"; texto = detalhe || `Você não resistiu àquela noite. Fim aos ${S.idade} anos.`; }
   else if (causa === "vigor") { icone = "🫥"; texto = detalhe || `O corpo chegou ao limite. Fim aos ${S.idade} anos.`; }
   else if (causa === "acidente") { icone = "💥"; texto = detalhe || `Um acidente acabou com tudo aos ${S.idade} anos.`; }
   else if (causa === "crime") { icone = "⛓️"; texto = detalhe || `A vida que você escolheu cobrou a conta aos ${S.idade} anos.`; }
@@ -1243,6 +1271,19 @@ function nomeCurso(k) { const c = DATA.edu.cursos.concat(DATA.edu.tecnicos, DATA
 
 function escolaTick() {
   const e = S.edu, a = S.idade;
+
+  if (e.etapa === "pre" && a >= 3) {
+    /* a escolinha deixa marcas: um resumo por ano, com nome de professora e colega */
+    const prof = S.flags.profEscolinha || "Dona Lu";
+    const p = DATA.paises.find(x => x.k === S.pais);
+    const colega = pick(p.f || p.m);
+    const resumos = [
+      `🧸 Um ano inteiro de tininha, roda de conversa e ${pick(["massinha", "blocos de encaixar", "desenho sem tinta mesmo", "contos de história"])}. A ${esc(prof)} disse que você ${pick(["é curioso(a)", "é doce com os outros", "observa tudo antes de agir", "já puxa assunto com qualquer um", "guarda as brincadeiras só para você"])}.`,
+      `🧸 A ${esc(prof)} ${pick(["te escolheu para ajudar na roda do lanche", "te chamou para cantar na apresentação da escola", "pediu que você organizasse os brinquedos", "deixou você abraçar os bebês novos que chegaram"])}. ${esc(colega)} ${pick(["virou sua sombra", "brigou com você e voltou a brincar no mesmo dia", "te ensinou uma música", "copiou seu desenho inteiro"])}.`,
+      `🧸 Ano de ${pick(["fila para escovar os dentes", "história antes da soneca", "caixa de areia molhada", "fantoches de papel"])}. A ${esc(prof)} escreveu na agenda: ${pick(["\"se adapta rápido\"", "\"fala bastante em casa\"", "\"adora mostrar o que desenha\"", "\"precisa de mais paciência na hora do lanche\""])}.`
+    ];
+    log(pick(resumos), "school");
+  }
 
   if (a === 6 && e.etapa === "pre") {
     e.etapa = "fund"; e.anoInicio = a;
@@ -1405,6 +1446,7 @@ function relsTick() {
     if (r.kind !== "par" && r.kind !== "amigo") r.rel = clamp(r.rel - (r.rel > 60 ? 1 : 2) + (S.ger > 0.7 ? 1 : 0), 0, 100);
     else r.rel = clamp(r.rel - ri(0, 4) + (r.meta.mesmoTeto ? 2 : 0), 0, 100);
     if (hasTrait("gentil")) r.rel = clamp(r.rel + 1, 0, 100);
+    if (hasTrait("rebelde") && ["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 2, 0, 100);
     // morte de parentes (velhice, nunca doença)
     if (["mae", "pai", "avó", "avô", "irma", "irmao", "tio"].includes(r.kind)) {
       let p = r.idade < 60 ? 0.004 : Math.pow((r.idade - 58) / 45, 2.4) * 0.42;
@@ -1592,9 +1634,16 @@ function novoAmigo() {
   const nome = pick((sexo === "mulher" ? p.f : p.m) || p.m) + " " + pick(p.sob);
   return mk("amigo", "Amigo(a)", nome, S.idade + ri(-2, 3), 40 + ri(0, 40), sexo);
 }
+function sexoAlvo() {
+  const o = S.sexualidade || "hetero";
+  if (o === "bi") return chance(0.5) ? "mulher" : "homem";
+  if (o === "homem") return "homem";
+  if (o === "mulher") return "mulher";
+  return S.genero === "m" ? "mulher" : "homem";
+}
 function pretendente(preferido) {
   const p = DATA.paises.find(x => x.k === S.pais);
-  const sexo = preferido || (S.genero === "m" ? "mulher" : "homem");
+  const sexo = preferido || sexoAlvo();
   const looks = clamp(S.stats.looks + ri(-25, 22), 1, 100);
   const nome = pick((sexo === "mulher" ? p.f : p.m) || p.m) + " " + pick(p.sob);
   return {
@@ -1605,10 +1654,24 @@ function pretendente(preferido) {
   };
 }
 function crimePego() {
+  /* criança: sem cadeia — os pais são chamados e a vergonha é da casa */
+  if (S.idade < 14) {
+    log("🚨 Um guarda te abordou e te levou até a delegacia. Seus pais chegaram vermelhos de vergonha e te levaram para casa no ombro, como se você tivesse 3 anos de novo.", "crime");
+    addStat("happy", -10);
+    S.karma = clamp(S.karma - 8, 0, 100);
+    S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 6, 0, 100); });
+    flag("pegoCrianca", true);
+    UI.closeSheet();
+    return;
+  }
+  const menor = S.idade < 18;
   const grave = S.job && S.job.ilegal ? ri(1, 6) : ri(1, 3);
   const adv = S.money > 60000 * S.custos;
-  const anos = Math.max(1, Math.round(grave * (adv ? rf(0.4, 0.9) : rf(1, 2.2))));
-  log(`🚨 A polícia te pegou. ${adv ? "Seu advogado caro trabalhou" : "Defensor público sem recursos"} — <b>${anos} ano(s) de prisão</b>.`, "crime");
+  let anos = Math.max(1, Math.round(grave * (adv ? rf(0.4, 0.9) : rf(1, 2.2))));
+  if (menor) anos = 1;
+  log(menor
+    ? `🚨 A polícia te pegou. Menor de idade: <b>1 ano de medida socioeducativa</b>. Seus pais assinaram tudo em silêncio no carro de volta.`
+    : `🚨 A polícia te pegou. ${adv ? "Seu advogado caro trabalhou" : "Defensor público sem recursos"} — <b>${anos} ano(s) de prisão</b>.`, "crime");
   addStat("happy", -20);
   S.karma = clamp(S.karma - 12, 0, 100);
   S.registro = true;
@@ -2067,14 +2130,18 @@ const ATIVIDADES = [
   /* --- primeira infância --- */
   { k: "parque", i: "🛝", t: "Brincar no parque", s: "Escorrega, areia e joelho ralado", min: 2, max: 12, custo: 0, fx: () => { addStat("happy", ri(4, 9)); addStat("health", ri(1, 4)); log("🛝 Você passou a tarde no parquinho. Voltou suado e feliz.", "good"); } },
   { k: "ursa", i: "🧸", t: "Brincar em casa", s: "Blocos, massinha,imaginação", min: 1, max: 9, custo: 0, fx: () => { addStat("happy", ri(3, 7)); addStat("smarts", ri(1, 3)); log("🧸 Você construiu uma cidade inteira de blocos.", "good"); } },
-  { k: "pets", i: "🐶", t: "Adotar um animal", s: "Companhia diária, custo anual", min: 5, max: 90, custo: 1800, fx: () => { const n = pick(["vira-lata caramelo", "gato cinza", "hamster", "papagaio", "pequena tartaruga"]); flag("pet", n); log(`🐾 Você adotou um(a) ${n} e batizou de <b>${pick(["Pipoca", "Thor", "Amendoim", "Frajola", "Bidu", "Nina"])}</b>.`, "love"); addStat("happy", 12); } },
-  { k: "musica", i: "🎻", t: "Aula de música", s: "+Inteligência, +Felicidade", min: 6, max: 70, custo: 4200, fx: () => { const g = hasTrait("criativo") ? 2 : 1; addStat("smarts", ri(2, 5) * g); addStat("happy", ri(2, 6)); S.flags.music = (S.flags.music || 0) + 1; log(S.flags.music > 6 ? "🎹 Você já toca de ouvido. Pessoal pede música nas festas." : "🎻 Você arranha as primeiras notas.", "school"); } },
+  { k: "pets", i: "🐶", t: "Adotar um animal", s: "Companhia diária, custo anual", min: 5, max: 90, custo: 1200, fx: () => { const n = pick(["vira-lata caramelo", "gato cinza", "hamster", "papagaio", "pequena tartaruga"]); flag("pet", n); log(`🐾 Você adotou um(a) ${n} e batizou de <b>${pick(["Pipoca", "Thor", "Amendoim", "Frajola", "Bidu", "Nina"])}</b>.`, "love"); addStat("happy", 12); } },
+  { k: "musica", i: "🎻", t: "Aula de música no bairro", s: "Professor do bairro, preço de vizinho; +Inteligência", min: 6, max: 70, custo: 850, fx: () => { const g = hasTrait("criativo") ? 2 : 1; addStat("smarts", ri(2, 5) * g); addStat("happy", ri(2, 6)); S.flags.music = (S.flags.music || 0) + 1; log(S.flags.music > 6 ? "🎹 Você já toca de ouvido. Pessoal pede música nas festas." : "🎻 Você arranha as primeiras notas.", "school"); } },
+  { k: "conservatorio", i: "🎼", t: "Conservatório de música", s: "Alta qualidade: professores de verdade e recital no fim do ano", min: 6, max: 70, custo: 4600, fx: () => { const g = hasTrait("criativo") ? 2 : 1; addStat("smarts", ri(4, 8) * g); addStat("happy", ri(4, 9)); S.flags.music = (S.flags.music || 0) + 2; flag("conservatorio", true); log("🎼 O conservatório cobra caro e entrega: seu toque amadureceu e o recital de dezembro foi lotado.", "school"); } },
+  { k: "natacao", i: "🏊", t: "Aula de natação", s: "Segurança na água e corpo leve", min: 4, max: 95, custo: 650, fx: () => { addStat("health", ri(4, 9)); addStat("happy", ri(2, 6)); flag("nada", true); log(pick(["🏊 Você passou a nadar sem afogar — a professora bat palmas na borda da piscina.", "🏊 Três meses de aula e a medo da água virou brincadeira.", "🏊 Você aprendeu a respirar certinho e ganha fôlego no resto."]), "good"); } },
+  { k: "natacao2", i: "🏅", t: "Natação de alto rendimento", s: "Treino de verdade, prova e projeto — caro, mas transforma", min: 8, max: 60, custo: 2600, fx: () => { addStat("health", ri(8, 14)); addStat("looks", ri(1, 5)); addStat("happy", ri(3, 7)); flag("nadador", true); if (S.stats.health > 70 && chance(0.25)) { log("🏅 Um técnico te viu treinar e te ofereceu vaga no projeto do clube.", "fame"); flag("olheiro", true); S.fame = clamp(S.fame + 4, 0, 100); } else log("🏅 Horários de treino, prova no fim do ano e medalha na geladeira.", "good"); } },
+  { k: "idiomas", i: "🗣️", t: "Curso de idiomas", s: "Inglês ou espanhol: abre portas o ano inteiro", min: 8, max: 95, custo: 1400, fx: () => { const l = pick(["inglês", "espanhol", "francês"]); addStat("smarts", ri(3, 7)); flag("idiomas", true); log(`🗣️ Você estudou <b>${l}</b> o ano todo. Agora entende mais do que fala — mas fala melhor do que entendia.`, "school"); } },
   { k: "time", i: "⚽", t: "Entrar para o time do bairro", s: "+Saúde, chance de destaque", min: 7, max: 40, custo: 300, fx: () => { addStat("health", ri(4, 9)); addStat("happy", ri(2, 8)); if (S.stats.health > 70 && chance(0.25)) { log("🥇 Um olheiro te viu no campeonato de várzea.", "fame"); flag("olheiro", true); S.fame = clamp(S.fame + 4, 0, 100); } else log("⚽ Você foi o capitão do time no campeonato de bairro.", "good"); } },
-  { k: "karate", i: "🥋", t: "Treino de artes marciais", s: "Faixas: branca → preta", min: 8, max: 70, custo: 1200, fx: () => { S.faixa = (S.faixa || 0) + 1; const nomes = ["branca", "cinza", "azul", "roxa", "marrom", "preta"]; addStat("health", ri(4, 8)); addStat("smarts", 2); log(`🥋 Você conquistou a faixa <b>${nomes[Math.min(5, S.faixa - 1)]}</b>.`, "good"); flag("luta", true); } },
-  { k: "desenho", i: "🎨", t: "Aula de desenho", s: "Exercita o olhar", min: 6, max: 80, custo: 2400, fx: () => { addStat("happy", ri(3, 7)); addStat("looks", 1); S.flags.art = (S.flags.art || 0) + 1; log("🎨 Seus desenhos ganharam a geladeira da casa inteira.", "good"); } },
+  { k: "karate", i: "🥋", t: "Treino de artes marciais", s: "Faixas: branca → preta", min: 8, max: 70, custo: 900, fx: () => { S.faixa = (S.faixa || 0) + 1; const nomes = ["branca", "cinza", "azul", "roxa", "marrom", "preta"]; addStat("health", ri(4, 8)); addStat("smarts", 2); log(`🥋 Você conquistou a faixa <b>${nomes[Math.min(5, S.faixa - 1)]}</b>.`, "good"); flag("luta", true); } },
+  { k: "desenho", i: "🎨", t: "Aula de desenho", s: "Exercita o olhar", min: 6, max: 95, custo: 950, fx: () => { addStat("happy", ri(3, 7)); addStat("looks", 1); S.flags.art = (S.flags.art || 0) + 1; log("🎨 Seus desenhos ganharam a geladeira da casa inteira.", "good"); } },
   /* --- escola / adolescente --- */
   { k: "biblioteca", i: "📚", t: "Ir à biblioteca", s: "+Inteligência, ler um livro inteiro", min: 6, max: 95, custo: 0, fx: () => { const n = ri(1, 5); addStat("smarts", n + (hasTrait("timido") ? 2 : 0)); addStat("happy", 1); S.edu.notas = clamp(S.edu.notas + ri(0, 2), 0, 100); log(`📚 Você leu <b>${n} livro(s)</b> este ano.`, "school"); } },
-  { k: "academia", i: "🏋️", t: "Matricular na academia", s: "+Saúde, +Aparência", min: 13, max: 85, custo: 3600, fx: () => { addStat("health", ri(5, 11)); addStat("looks", ri(2, 6)); S.flags.gymStreak = (S.flags.gymStreak || 0) + 1; log(S.flags.gymStreak > 3 ? "🏋️ Shape visível. As pessoas notam quando você entra." : "🏋️ Você terminou o primeiro mês de treino.", "good"); } },
+  { k: "academia", i: "🏋️", t: "Matricular na academia", s: "+Saúde, +Aparência", min: 13, max: 85, custo: 1500, fx: () => { addStat("health", ri(5, 11)); addStat("looks", ri(2, 6)); S.flags.gymStreak = (S.flags.gymStreak || 0) + 1; log(S.flags.gymStreak > 3 ? "🏋️ Shape visível. As pessoas notam quando você entra." : "🏋️ Você terminou o primeiro mês de treino.", "good"); } },
   { k: "meditar", i: "🧘", t: "Meditar", s: "+Felicidade, clareza mental", min: 10, max: 100, custo: 0, fx: () => { addStat("happy", ri(3, 8)); addStat("smarts", ri(0, 2)); if (S.stats.happy < 40) addStat("happy", 4); log("🧘 Você criou o hábito de respirar dez minutos por dia.", "good"); } },
   { k: "visual", i: "💇", t: "Cuidar da aparência", s: "Corte, barba, skin care", min: 12, max: 100, custo: 220, fx: () => { addStat("looks", ri(3, 8)); addStat("happy", ri(1, 4)); log("💇 Você saiu do salão se sentindo outra pessoa.", "good"); } },
   { k: "festa", i: "🎉", t: "Ir a uma festa", s: "+Felicidade, risco de confusão", min: 14, max: 45, custo: 120, fx: () => {
@@ -2087,15 +2154,15 @@ const ATIVIDADES = [
     else { addStat("happy", ri(-2, 4)); log("📱 Você postou todo dia. Crescimento tímido, mas constante.", ""); } } },
   { k: "caminhada", i: "🚶", t: "Caminhada diária", s: "Barato, constante", min: 8, max: 100, custo: 0, fx: () => { addStat("health", ri(2, 6)); addStat("happy", ri(1, 4)); log("🚶 Você fez 8 mil passos por dia o ano inteiro.", "good"); } },
   /* --- adulto --- */
-  { k: "viagem", i: "✈️", t: "Viajar", s: "Grandes doses de felicidade", min: 16, max: 95, custo: 9000, fx: () => {
+  { k: "viagem", i: "✈️", t: "Viajar", s: "Grandes doses de felicidade", min: 16, max: 95, custo: 5200, fx: () => {
     const d = pick([{ n: "litoral nordestino", e: "🏖️" }, { n: "serra gaúcha", e: "⛰️" }, { n: "Buenos Aires", e: "🇦🇷" }, { n: "Lisboa", e: "🇵🇹" }, { n: "Patagônia", e: "🧊" }, { n: "Tokyo", e: "🗼" }, { n: "interior de Minas", e: "🏞️" }, { n: "Cusco", e: "🦙" }]);
     addStat("happy", hasTrait("sonhador") ? ri(14, 22) : ri(8, 16)); addStat("health", ri(0, 4)); S.viagens = (S.viagens || 0) + 1;
     log(`${d.e} Você passou duas semanas em <b>${d.n}</b>. Voltou outro.`);
     if (chance(0.18) && S.idade >= 18 && !S.rels.some(r => r.vivo && r.kind === "par")) { const p = pretendente(); S.rels.push(p); log(`❤️ No embarque de volta você trocou contato com <b>${esc(p.nome.split(" ")[0])}</b>.`, "love"); } } },
-  { k: "estetica", i: "💉", t: "Procedimento estético", s: "+Aparência, risco de ficar estranho", min: 21, max: 80, custo: 14000, fx: () => {
+  { k: "estetica", i: "💉", t: "Procedimento estético", s: "+Aparência, risco de ficar estranho", min: 21, max: 80, custo: 9800, fx: () => {
     if (chance(0.16)) { addStat("looks", -ri(5, 18)); addStat("happy", -10); log("💉 O procedimento não deu certo. Você evita fotos por meses.", "bad"); }
     else { addStat("looks", ri(6, 16)); addStat("happy", ri(2, 8)); log("💉 Resultado natural e satisfatório. As pessoas elogiam sem saber por quê.", "good"); } } },
-  { k: "cirurgia", i: "🔪", t: "Cirurgia plástica", s: "Caro, mudança grande", min: 25, max: 70, custo: 62000, fx: () => {
+  { k: "cirurgia", i: "🔪", t: "Cirurgia plástica", s: "Caro, mudança grande", min: 25, max: 70, custo: 38000, fx: () => {
     if (chance(0.12)) { addStat("health", -ri(8, 22)); addStat("looks", ri(-8, 4)); addStat("happy", -14); log("🔪 Complicou a recuperação. Você se arrepende amargamente.", "bad"); }
     else { addStat("looks", ri(10, 26)); addStat("happy", ri(4, 12)); log("🔪 Você recuperou o nariz/o rosto e o tempo. Ficou irreconhecível (para melhor).", "good"); } } },
   { k: "casino", i: "🎰", t: "Cassino", s: "A casa sempre ganha", min: 21, max: 95, custo: 0, fx: () => {
@@ -2117,9 +2184,9 @@ const ATIVIDADES = [
     if (!canAfford(v)) return UI.toast("Sem sobra para doar.");
     pay(v); addStat("happy", ri(4, 9)); S.karma = clamp(S.karma + 8, 0, 100);
     log(`🤲 Você doou <b>${money(v)}</b> para uma cozinha comunitária do bairro.`, "good"); } },
-  { k: "curso", i: "🎓", t: "Curso profissionalizante livre", s: "Destrava ofícios", min: 17, max: 85, custo: 5200, fx: () => { addStat("smarts", ri(3, 8)); flag("cursolivre", true); log("🎓 Certificado novo na parede. Currículo atualizado.", "school"); } },
+  { k: "curso", i: "🎓", t: "Curso profissionalizante livre", s: "Destrava ofícios", min: 17, max: 85, custo: 2800, fx: () => { addStat("smarts", ri(3, 8)); flag("cursolivre", true); log("🎓 Certificado novo na parede. Currículo atualizado.", "school"); } },
   { k: "caminhada2", i: "🏃", t: "Treinar para uma corrida de rua", s: "+Saúde forte", min: 16, max: 75, custo: 700, fx: () => { addStat("health", ri(6, 13)); addStat("looks", ri(1, 5)); addStat("happy", 4); S.flags.run = true; log(chance(0.4) ? "🏃 Você completou 10 km sem parar. Medalha na geladeira." : "🏃 Você melhorou muito o pace.", "good"); } },
-  { k: "terapia", i: "🛋️", t: "Sessões de autoconhecimento", s: "+Felicidade consistente", min: 14, max: 100, custo: 6800, fx: () => { addStat("happy", ri(8, 16)); addStat("smarts", ri(0, 3)); flag("terapia", true); log("🛋️ Você aprendeu a colocar limites. Leu um tempo, mas ajudou.", "good"); } },
+  { k: "terapia", i: "🛋️", t: "Sessões de autoconhecimento", s: "+Felicidade consistente", min: 14, max: 100, custo: 3400, fx: () => { addStat("happy", ri(8, 16)); addStat("smarts", ri(0, 3)); flag("terapia", true); log("🛋️ Você aprendeu a colocar limites. Leu um tempo, mas ajudou.", "good"); } },
   { k: "negocio", i: "🚀", t: "Abrir um negócio próprio", s: "Pode explodir ou quebrar", min: 20, max: 65, custo: 45000, fx: () => {
     const sorte = chance(0.34 + S.stats.smarts / 320 + (S.flags.contatos ? 0.1 : 0) - (S.negocios || 0) * 0.05);
     S.negocios = (S.negocios || 0) + 1;
@@ -2129,16 +2196,67 @@ const ATIVIDADES = [
   { k: "saque", i: "💵", t: "Resgatar investimentos", s: "Volta para a conta", min: 18, max: 100, custo: 0, fx: () => { if (!S.acoes) return UI.toast("Nada investido."); addMoney(S.acoes); log(`💵 Você resgatou <b>${money(S.acoes)}</b> da bolsa.`, "money"); S.acoes = 0; } },
   { k: "horta", i: "🌱", t: "Cultivar horta/jardim", s: "Pra quem tem imóvel", min: 25, max: 100, custo: 800, fx: () => { addStat("happy", ri(5, 11)); addStat("health", ri(1, 4)); log("🌱 Colheita de tomate-cereja, manjericão e paz.", "good"); } },
   { k: "carteira", i: "🚗", t: "Tirar a carteira de motorista", s: "Exigida por várias vagas", min: 18, max: 75, custo: 3200, fx: () => { flag("carteira", true); log("🚗 <b>Habilitação na mão.</b> Agora vagas de motorista e corretor abrem.", "good"); addStat("smarts", 1); } },
-  { k: "anac", i: "✈️", t: "Curso de pilotagem", s: "Caríssimo, porta para piloto", min: 18, max: 55, custo: 260000, fx: () => { flag("lic_anac", true); addStat("smarts", 4); log("✈️ Você acumulou horas de voo e tirou a licença de piloto privado.", "good"); } },
-  { k: "transplante", i: "🧬", t: "Ajuste genético de performance", s: "Futuro, ética e custo", min: 25, max: 60, custo: 180000, fx: () => { addStat("health", ri(8, 20)); addStat("smarts", ri(2, 8)); log("🧬 Um tratamento caro te deu mais energia e foco. Cobraram caro pela silhueta nova.", "good"); } }
+  { k: "anac", i: "✈️", t: "Curso de pilotagem", s: "Caríssimo, porta para piloto", min: 18, max: 55, custo: 190000, fx: () => { flag("lic_anac", true); addStat("smarts", 4); log("✈️ Você acumulou horas de voo e tirou a licença de piloto privado.", "good"); } },
+  { k: "transplante", i: "🧬", t: "Ajuste genético de performance", s: "Futuro, ética e custo", min: 25, max: 60, custo: 120000, fx: () => { addStat("health", ri(8, 20)); addStat("smarts", ri(2, 8)); log("🧬 Um tratamento caro te deu mais energia e foco. Cobraram caro pela silhueta nova.", "good"); } },
+  /* --- pedir aos pais --- */
+  { k: "pedirPais", i: "🙏", t: "Pedir dinheiro aos pais", s: "A partir dos 6 anos: o valor depende da idade e da situação da família", min: 6, max: 17, custo: 0, fx: () => {
+    const fam = DATA.familias.find(f => f.k === S.familia) || { riqueza: 0.4 };
+    const pais = S.rels.filter(r => r.vivo && ["mae", "pai"].includes(r.kind));
+    if (!pais.length) return UI.toast("Seus pais não estão na sua vida.");
+    const quem = pick(pais);
+    const relPais = Math.max(...pais.map(r => r.rel));
+    const ok = chance(clamp(0.55 + relPais / 250 + Math.min(fam.riqueza, 6) * 0.03 + (hasTrait("gentil") ? 0.1 : 0) - (hasTrait("rebelde") ? 0.1 : 0), 0.25, 0.96));
+    const faixa = S.idade < 10 ? [3, 12] : S.idade < 13 ? [8, 25] : S.idade < 16 ? [15, 50] : [30, 120];
+    const coef = 0.4 + Math.min(fam.riqueza, 6) * 0.9;
+    const v = Math.max(1, Math.round(ri(faixa[0], faixa[1]) * coef));
+    if (ok) {
+      addMoney(v); addStat("happy", ri(3, 8));
+      log(`🙏 Você pediu <b>${money(v)}</b> para ${quem.rotulo.toLowerCase()}. ${quem.rotulo} respondeu: "<b>${pick(["Tá, mas estuda também.", "Só dessa vez, hein.", "Aqui está — guarda direitinho.", "Gasta com o que importa.", "Seu pai vai querer saber onde foi isso."])}</b>"`, "money");
+    } else {
+      addStat("happy", -4); quem.rel = clamp(quem.rel - 3, 0, 100);
+      log(`🙏 ${esc(quem.nome.split(" ")[0])} negou: "<b>${pick(["Agora não dá, filho(a).", "Você já pediu esse mês.", "Dinheiro não cresce em árvore.", "Semana que vem a gente conversa."])}</b>"`, "bad");
+    }
+  } }
 ];
+
+/* Menor de idade sem emprego: atividades pagas viram pedido aos pais */
+function pedirAosPais(a, custo) {
+  const fam = DATA.familias.find(f => f.k === S.familia) || { riqueza: 0.4 };
+  const pais = S.rels.filter(r => r.vivo && ["mae", "pai"].includes(r.kind));
+  if (!pais.length) return UI.toast("Seus pais não estão na sua vida.");
+  const quem = pick(pais);
+  const relPais = Math.max(...pais.map(r => r.rel));
+  const caro = custo > 4000 * S.custos;
+  const ok = chance(clamp(0.3 + Math.min(fam.riqueza, 6) * 0.09 + relPais / 240 + (hasTrait("gentil") ? 0.1 : 0) - (hasTrait("rebelde") ? 0.12 : 0) - (caro ? 0.18 : 0), 0.08, 0.94));
+  if (ok) {
+    spend(a.k); a.fx();
+    quem.rel = clamp(quem.rel + 2, 0, 100);
+    log(`💳 <b>${esc(quem.nome.split(" ")[0])}</b> (${quem.rotulo.toLowerCase()}) pagou <b>${money(custo)}</b> pelas aulas de "${esc(a.t)}": "<b>${pick(["Estudar é o que não falta nesta casa.", "Vou ver de perto o seu progresso.", "Aqui está — e sem reclamação.", "Faz valer, hein.", "É meu investimento em você."])}</b>"`, "money");
+  } else {
+    spend("negou" + a.k);
+    addStat("happy", -3);
+    log(`🚫 <b>${esc(quem.nome.split(" ")[0])}</b> disse que ${money(custo)} não cabe no orçamento deste ano: "<b>${pick(["Ano que vem a gente conversa.", "Agora não dá, filho(a).", "Primeiro termina o que já começou.", "Isso está caro demais para nós."])}</b>"`, "bad");
+  }
+  UI.closeSheet(); UI.renderAll(); persist();
+}
 
 PANELS.act = function () {
   const itens = [];
   const kids = ATIVIDADES.filter(a => S.idade >= (a.min || 0) && S.idade <= (a.max || 99) && !(a.exige && !flag(a.exige)));
+  const menor = S.idade >= 6 && S.idade < 18 && !S.job;
   for (const a of kids) {
     const custo = Math.round(a.custo * S.custos);
     const usado = ago(a.k);
+    if (custo && menor && a.k !== "pedirPais") {
+      const negado = !!ago("negou" + a.k);
+      itens.push({
+        i: a.i, t: a.t, s: a.s + (negado ? " · seus pais disseram não este ano" : " · peça: são seus pais que pagam"),
+        r: negado ? "negado" : "pedir", rk: negado ? "no" : "ok",
+        disabled: usado || negado,
+        on: () => pedirAosPais(a, custo)
+      });
+      continue;
+    }
     itens.push({
       i: a.i, t: a.t, s: a.s,
       r: custo ? money(custo) : "grátis",
@@ -2154,14 +2272,18 @@ PANELS.act = function () {
   return { titulo: "🎯 Atividades", sub: "Uma vez por ano, cada atividade", itens };
 };
 
-/* ---------------- CRIME ---------------- */
+/* ---------------- CRIME (por faixa de idade: o golpe cresce com você) ---------------- */
 DATA.crimes = [
-  { k: "furtar", t: "Furtar em uma loja", i: "🛒", ganho: [300, 2500], risco: 0.30, mindc: 42 },
-  { k: "carteira", t: "Roubar carteira na rua", i: "👝", ganho: [200, 1800], risco: 0.34, mindc: 40 },
-  { k: "invasao", t: "Invadir uma casa", i: "🏚️", ganho: [3000, 45000], risco: 0.42, mindc: 55 },
-  { k: "carro", t: "Roubar um carro", i: "🚗", ganho: [12000, 120000], risco: 0.5, mindc: 62 },
-  { k: "golpe", t: "Aplicar golpe financeiro", i: "💳", ganho: [20000, 350000], risco: 0.45, mindc: 74 },
-  { k: "banco", t: "Assaltar um banco", i: "🏦", ganho: [80000, 1400000], risco: 0.66, mindc: 82 }
+  { k: "doce", t: "Pegar doce do mercado e comer antes de pagar", i: "🍬", ganho: [3, 30], risco: 0.10, mindc: 20, min: 10, max: 13, tier: 1 },
+  { k: "correspondencia", t: "Abrir correspondência dos vizinhos", i: "✉️", ganho: [0, 40], risco: 0.14, mindc: 25, min: 10, max: 13, tier: 1 },
+  { k: "brinquedo", t: "Esconder um brinquedo na mochila e sair andando", i: "🧸", ganho: [20, 120], risco: 0.18, mindc: 30, min: 10, max: 13, tier: 1 },
+  { k: "bicicleta", t: "Roubar uma bicicleta encostada", i: "🚲", ganho: [150, 900], risco: 0.25, mindc: 35, min: 12, max: 15, tier: 1 },
+  { k: "furtar", t: "Furtar em uma loja", i: "🛒", ganho: [300, 2500], risco: 0.30, mindc: 42, min: 14, max: 17, tier: 2 },
+  { k: "carteira", t: "Roubar carteira na rua", i: "👝", ganho: [200, 1800], risco: 0.34, mindc: 40, min: 14, tier: 2 },
+  { k: "invasao", t: "Invadir uma casa", i: "🏚️", ganho: [3000, 45000], risco: 0.42, mindc: 55, min: 16, tier: 2 },
+  { k: "carro", t: "Roubar um carro", i: "🚗", ganho: [12000, 120000], risco: 0.5, mindc: 62, min: 18, tier: 3 },
+  { k: "golpe", t: "Aplicar golpe financeiro", i: "💳", ganho: [20000, 350000], risco: 0.45, mindc: 74, min: 18, tier: 3 },
+  { k: "banco", t: "Assaltar um banco", i: "🏦", ganho: [80000, 1400000], risco: 0.66, mindc: 82, min: 18, tier: 3 }
 ];
 
 PANELS.crime = function () {
@@ -2175,29 +2297,43 @@ PANELS.crime = function () {
       on: () => UI.confirm("Entrar de vez em " + c.nome + "?", "Renda alta e constante, risco real de prisão a cada ano. Se te pegarem, a ficha fica suja para sempre.", () => applyJob(c))
     });
   }
-  itens.push({ sec: "Bicos ilegais" }, { hint: "Quanto mais grave o golpe, mais tempo de cadeia se der errado. Repetir o mesmo crime fica mais difícil." });
-  for (const c of DATA.crimes) {
-    const vezes = (S.crimesFeitos || {})[c.k] || 0;
-    const chanceOk = clamp(0.9 - c.risco - vezes * 0.06 + (S.stats.smarts - c.mindc) / 180, 0.06, 0.92);
-    itens.push({
-      i: c.i, t: c.t, s: `Tentativas: ${vezes} · cada repetição fica mais difícil`,
-      r: pct(chanceOk * 100), rk: chanceOk > 0.6 ? "ok" : chanceOk > 0.35 ? "" : "no",
-      disabled: S.idade < 15,
-      on: () => {
-        S.crimesFeitos = S.crimesFeitos || {}; S.crimesFeitos[c.k] = vezes + 1;
-        if (chance(chanceOk)) {
-          const g = ri(c.ganho[0], c.ganho[1]);
-          addMoney(g); addStat("happy", ri(2, 8)); S.karma = clamp(S.karma - 8, 0, 100);
-          flag("criminoso", true);
-          log(`${c.i} Deu certo. Você colocou <b>${money(g)}</b> sem trabalhar um dia.`, "crime");
-          if (chance(0.2)) log("👀 Alguém te viu mais do que deveria.", "warn");
-        } else {
-          log(`${c.i} Algo deu errado. As sirenes chegaram rápido.`, "bad");
-          crimePego();
+  itens.push({ sec: "Bicos ilegais" }, { hint: "A partir dos 10 anos dá para começar com as pequenas travessuras — e os golpes ficam mais pesados conforme você cresce. Repetir o mesmo crime fica mais difícil. Criança pega: os pais são chamados. Menor: medida socioeducativa. Adulto: cadeia de verdade." });
+  const secoes = [
+    { tier: 1, titulo: "🍬 Travessuras (10–13 anos)" },
+    { tier: 2, titulo: "🛒 Golpes de adolescente (14–17)" },
+    { tier: 3, titulo: "💼 Crime de adulto (18+)" }
+  ];
+  for (const s of secoes) {
+    const grupo = DATA.crimes.filter(c => c.tier === s.tier);
+    if (!grupo.length) continue;
+    itens.push({ sec: s.titulo });
+    for (const c of grupo) {
+      const vezes = (S.crimesFeitos || {})[c.k] || 0;
+      const fora = S.idade < c.min || (c.max != null && S.idade > c.max);
+      const chanceOk = clamp(0.9 - c.risco - vezes * 0.06 + (S.stats.smarts - c.mindc) / 180 + (hasTrait("rebelde") ? 0.05 : 0), 0.06, 0.92);
+      itens.push({
+        i: c.i, t: c.t,
+        s: fora
+          ? (S.idade < c.min ? `disponível a partir dos ${c.min} anos` : `essa fase já passou (até os ${c.max})`)
+          : `Tentativas: ${vezes} · cada repetição fica mais difícil`,
+        r: fora ? "🔒" : pct(chanceOk * 100), rk: fora ? "no" : chanceOk > 0.6 ? "ok" : chanceOk > 0.35 ? "" : "no",
+        disabled: fora,
+        on: () => {
+          S.crimesFeitos = S.crimesFeitos || {}; S.crimesFeitos[c.k] = vezes + 1;
+          if (chance(chanceOk)) {
+            const g = ri(c.ganho[0], c.ganho[1]);
+            addMoney(g); addStat("happy", ri(2, 8)); S.karma = clamp(S.karma - 8, 0, 100);
+            flag("criminoso", true);
+            log(`${c.i} Deu certo. Você colocou <b>${money(g)}</b> sem trabalhar um dia.`, "crime");
+            if (chance(0.2)) log("👀 Alguém te viu mais do que deveria.", "warn");
+          } else {
+            log(`${c.i} Algo deu errado. As sirenes chegaram rápido.`, "bad");
+            crimePego();
+          }
+          UI.closeSheet(); UI.renderAll(); persist();
         }
-        UI.closeSheet(); UI.renderAll(); persist();
-      }
-    });
+      });
+    }
   }
   if (flag("criminoso")) itens.push({ i: "🕴️", t: "Entrar para uma facção", s: "Você vira sócio, mas a organização cobra o dela", disabled: !!flag("faccao"), on: () => {
     flag("faccao", true); addMoney(80000); S.karma = clamp(S.karma - 15, 0, 100);
@@ -2229,6 +2365,61 @@ PANELS.edu = function () {
 
   itens.push({ sec: "📚 Onde você está" });
   itens.push({ i: "🎓", t: rot, s: `Notas: ${Math.round(e.notas)}/100 · ${e.reprovou ? e.reprovou + " reprovação(ões)" : "sem reprovações"}`, r: e.curso ? `${e.anosFeitos}/${anosCurso} anos` : "", disabled: true });
+
+  /* --------- a escolinha: o que você faz e o que acontece --------- */
+  if (e.etapa === "pre" && S.idade >= 2) {
+    const p = DATA.paises.find(x => x.k === S.pais) || DATA.paises[0];
+    const prof = S.flags.profEscolinha || "sua professora";
+    const nomeCrianca = () => pick((chance(0.5) ? p.f : p.m) || p.m);
+    itens.push({ sec: "🧸 Na escolinha" });
+    itens.push({ hint: `A <b>${esc(prof)}</b> comanda a turma enquanto você aprende a ser do mundo. Cada escolha acontece <b>uma vez por ano</b>.` });
+    const escolha = (k, icone, t, s, fx) => itens.push({ i: icone, t, s, r: "1x/ano", disabled: !!ago(k), on: () => { spend(k); fx(); UI.refresh(); UI.renderAll(); persist(); } });
+
+    escolha("esc-amigos", "🧒", "Puxar assunto na roda", "Pode virar amizade para a vida", () => {
+      if (chance(0.72 + (hasTrait("carisma") ? 0.1 : 0) - (hasTrait("timido") ? 0.2 : 0))) {
+        const s = chance(0.5) ? "mulher" : "homem";
+        const c = mk("amigo", "Amigo(a)", nomeCrianca() + " " + pick(p.sob), S.idade + ri(-1, 1), 55 + ri(0, 30), s);
+        S.rels.push(c);
+        log(`🧸 Você dividiu ${pick(["o bloco de encaixar", "a casinha de plástico", "o suco de uva", "seu cobertor da soneca"])} com <b>${esc(c.nome.split(" ")[0])}</b> na escolinha. Virou amigo(a) para a vida — as mães já se conhecem.`, "love");
+        addStat("happy", 6);
+      } else {
+        log(`🧸 Você tentou puxar assunto na roda, mas ${pick(["chorou na hora errada", "ficou mudo(a) de vergonha", "saiu correndo atrás de um cachorro"])} e ${esc(nomeCrianca())} nem notou. A ${esc(prof)} animou a turma para recomeçar.`, "warn");
+        addStat("happy", -2);
+      }
+    });
+    escolha("esc-cantar", "🎵", "Cantar na apresentação", "+Felicidade, +Inteligência", () => {
+      addStat("happy", ri(4, 8)); addStat("smarts", ri(1, 3));
+      log(`🎵 Você cantou ${pick(["a música da mãozinha", "o parabéns adaptado", "uma moda de roda"])} na apresentação da escolinha e não esqueceu a letra nenhuma. A ${esc(prof)} ${pick(["cantou junto", "gravou e mandou para os pais", "disse que você tem ouvido absoluto"])}.`, "good");
+    });
+    escolha("esc-desenhar", "🖍️", "Desenhar sem parar", "+Inteligência, a arte aparece", () => {
+      S.flags.art = (S.flags.art || 0) + 1;
+      addStat("smarts", ri(2, 5)); addStat("happy", ri(2, 5));
+      log(`🖍️ Você preencheu ${ri(3, 9)} folhas desenhando ${pick(["casas com pés", "dinossauros de três olhos", "famílias feitas de borracha", "carrinhos que voam"])} . A ${esc(prof)} prendeu tudo na parede da sala e seu desenho virou cartaz da feira.`, "school");
+    });
+    escolha("esc-dividir", "🧩", "Dividir os brinquedos", "+Karma, a turma te adora", () => {
+      S.karma = clamp(S.karma + 6, 0, 100); addStat("happy", ri(3, 6));
+      log(`🧩 Você emprestou ${pick(["o caminhãozinho", "a palete de colorir", "seu lanche da semana"])} sem chorar. A ${esc(prof)} te chamou de ${pick(["o mais confiável da sala", "exemplo na roda do lanche", "monitor de brinquedo"])}.`, "good");
+    });
+    escolha("esc-morder", "😬", "Morder quem pegou seu brinquedo", "Impulso puro — a professora chama os pais", () => {
+      if (chance(0.7)) {
+        log(`😬 Você mordeu o colega que pegou seu dinossauro sem pedir. A ${esc(prof)} ligou para casa na hora do almoço: seus pais chegaram em pânico, pediram desculpas na porta e a lição do ano foi dura.`, "bad");
+        S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 8, 0, 100); });
+        S.karma = clamp(S.karma - 5, 0, 100); addStat("happy", -5);
+      } else {
+        log(`😬 Você mordeu — mas a vítima riu, a ${esc(prof)} deu risada e a história virou a piada da ceia de Natal da família inteira.`, "warn");
+        addStat("happy", 3);
+      }
+    });
+    escolha("esc-soneca", "😴", "Dormir a soneca inteira", "+Saúde, cresce parado", () => {
+      addStat("health", ri(2, 5));
+      log(`😴 Você virou o sonâmbola da turma: dormia a soneca inteira e acordava de bom humor. A ${esc(prof)} dizia que aquilo era "disciplina mesmo" e te punha para arrumar os brinquedos depois.`, "good");
+    });
+    escolha("esc-historia", "📖", "Inventar histórias para a roda", "+Inteligência, +presença", () => {
+      const g = hasTrait("carisma") ? 2 : 1;
+      addStat("smarts", ri(2, 5) * g); addStat("happy", ri(2, 6));
+      log(`📖 Você inventou a história de ${pick(["um crocodilo que cobrava pedágio em fruta", "uma lua feita de queijinho", "um trem que só parava em estação de sorvete", "uma menina que costurava nuvens"])} e a roda inteira pediu "outra vez". ${esc(nomeCrianca())} pediu para você contar de novo em casa.`, "school");
+    });
+  }
 
   if (["pre", "fund", "medio", "fac", "tec", "pos"].includes(e.etapa)) {
     itens.push({ sec: "📖 Rotina de estudo" });
@@ -2346,7 +2537,8 @@ PANELS.rel = function () {
 };
 
 function appNamoro() {
-  const base = 0.2 + S.stats.looks / 160 + S.fame / 400 + (S.money > 300000 ? 0.1 : 0);
+  const base = 0.2 + S.stats.looks / 160 + S.fame / 400 + (S.money > 300000 ? 0.1 : 0)
+    - (hasTrait("timido") ? 0.08 : 0) + (hasTrait("carisma") ? 0.06 : 0);
   if (chance(clamp(base, 0.08, 0.9))) {
     const p = pretendente();
     p.rel = 40 + ri(0, 30); p.meta.juntosAos = S.idade; p.meta.app = true;
@@ -2360,7 +2552,7 @@ function appNamoro() {
 }
 function barPaquera() {
   const audacioso = hasTrait("atrevido") || hasTrait("carisma");
-  if (chance(clamp(0.26 + S.stats.looks / 220 + (audacioso ? 0.15 : -0.05), 0.05, 0.85))) {
+  if (chance(clamp(0.26 + S.stats.looks / 220 + (audacioso ? 0.15 : hasTrait("timido") ? -0.12 : -0.05), 0.05, 0.85))) {
     const p = pretendente(); p.meta.juntosAos = S.idade; S.rels.push(p);
     log(`🍸 Você conversou com <b>${esc(p.nome.split(" ")[0])}</b> a noite toda e saiu acompanhado.`, "love"); addStat("happy", 11);
   } else if (chance(0.3)) {
@@ -2374,6 +2566,52 @@ function eventoSocial() {
   if (chance(0.25)) { S.fame = clamp(S.fame + ri(2, 8), 0, 100); log("📸 Uma foto sua no evento correu os stories.", "fame"); }
 }
 
+/* ---------------- conversas detalhadas ----------------
+   O jogo costura a conversa com a sua idade, trabalho, família,
+   personalidade e situação — cada ligação rende um registro diferente. */
+function conversaDetalhada(r, tempo) {
+  const primeiro = esc(r.nome.split(" ")[0]);
+  const quem = r.rotulo ? r.rotulo.toLowerCase() : "amigo(a)";
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const nivel = r.rel < 35 ? 0 : r.rel < 70 ? 1 : 2;
+  const ehFamilia = ["mae", "pai", "avó", "avô", "irma", "irmao"].includes(r.kind);
+  const ehPar = r.kind === "par";
+  const ehFilho = r.kind === "filho";
+
+  let inicio;
+  if (tempo) {
+    inicio = ehFamilia ? pick([`Você passou o dia com ${primeiro}.`, `Vocês saíram juntos: ${pick(["ao mercado", "pra praça", "pra comer pizza", "dar uma volta no bairro"])}.`, `${cap(quem)} te chamou para ajudar em casa e a coisa tomou o dia todo.`])
+      : ehPar ? pick([`Vocês passaram o dia junto: ${pick(["série e pipoca", "caminhada no parque", "cozinhar juntos", "visita à família"])}.`, `Um dia inteiro só vocês dois, sem celular no meio.`])
+        : ehFilho ? pick([`Você levou ${primeiro} para ${pick(["brincar na praça", "fazer um lanche especial", "ver um filme", "montar um quebra-cabeça"])}.`, `O dia foi todo dedicado a ${primeiro}, que escolheu tudo: do lanche ao desenho.`])
+          : pick([`Vocês se encontraram e foram ${pick(["pra rua", "casa de alguém", "pra praça", "jogar conversa fora"])} o dia todo.`, `Um domingo inteiro com ${primeiro}, sem pressa nenhuma.`]);
+  } else {
+    inicio = ehFamilia ? pick([`Você ligou para ${primeiro}.`, `A conversa de sempre com ${primeiro} começou.`, `${cap(quem)} mandou mensagem do nada e a conversa pegou fogo.`])
+      : ehPar ? pick([`Você ligou para ${primeiro} à noite.`, `A ligação com ${primeiro} pegou vocês dois no meio da rotina.`])
+        : ehFilho ? pick([`Você ligou para ${primeiro}.`, `A chamada de vídeo com ${primeiro} durou menos do que você queria.`])
+          : pick([`Você ligou para ${primeiro}.`, `Vocês se cruzaram por acaso e pararam para conversar.`]);
+  }
+
+  const topicos = [];
+  if (ehFamilia && S.idade < 18) topicos.push(pick([`"${pick(["Na escola está acontecendo alguma coisa?", "Como anda a escola?", "Já fez a lição de hoje?"])}"`, `"${pick(["Não esqueça de respeitar os mais novos.", "Estude que o futuro é nosso.", "Na nossa época isso não existia.", "Aqui em casa a regra é uma só."])}"`]));
+  if (ehFamilia && S.idade >= 18 && !S.job) topicos.push(`"${pick(["E o trabalho? Está procurando?", "Talvez seja hora de dar um jeito.", "Dinheiro em casa não cresce, filho(a)."])}"`);
+  if (S.job) topicos.push(`"${pick(["E o trabalho? Está pesado?", "Seu chefe está satisfeito com você?", "Dá para guardar alguma coisa esse mês?"])}"`);
+  if (ehPar) topicos.push(`"${pick(["Vamos marcar algo só nós dois essa semana?", "Você lembra de quando a gente se conheceu?", "O que a gente quer daqui a dez anos?"])}"`);
+  if (ehFilho) topicos.push(`"${pick(["Como está a escola?", "Está dormindo direito?", "Quer que eu te busque mais cedo?"])}"`);
+  if (ehFamilia && S.familia === "pobre") topicos.push(`"${pick(["Aqui está tudo apertado, mas dá conta.", "Não peça mais coisas esse mês, tá?", "O que faltar, a gente resolve."] )}"`);
+  if (hasTrait("rebelde")) topicos.push(`"${pick(["Você sempre faz o contrário, não é?", "Eu só queria te ver bem.", "Um dia você entende o que a gente fez por você."])}"`);
+  if (flag("desafioVencido")) topicos.push(`"${pick(["Contaram aqui que você venceu o desafio. Orgulho é pouco.", "Sua vida virou assunto na família inteira."])}"`);
+  if (!topicos.length) topicos.push(pick([`"${pick(["Conte uma novidade sua.", "Aqui está tudo igual: trabalho, conta e sono.", "Vi uma coisa e lembrei de você na hora."])}"`, `"${pick(["E a saúde? Está se cuidando?", "Sumiu das notícias.", "Me conta qualquer coisa."])}"`]));
+
+  let reacao;
+  if (hasTrait("carisma") && chance(0.5)) reacao = pick([`Você contou uma história engraçada e ${ehFamilia ? quem : primeiro} riu tanto que precisou de um copo d'água.`, `Sua piada rendeu ${pick(["um minuto de silêncio", "brasa geral", "replay no grupo da família"])}.`]);
+  else if (hasTrait("timido")) reacao = pick([`Você falou pouco e ${primeiro} conduziu a conversa com paciência até você se soltar.`, `${cap(quem)} fez as perguntas e você foi respondendo baixinho — mas respondeu.`]);
+  else if (nivel === 2) reacao = pick([`${cap(quem)} ouviu com atenção de verdade — do tipo que a gente guarda.`, `A conversa rendeu risada alta e uma promessa de se ver em breve.`, `Vocês combinaram ${pick(["o próximo almoço", "a viagem curtinha", "a ligação de domingo"])} antes mesmo de se despedir.`]);
+  else if (nivel === 1) reacao = pick([`Falaram de tudo e de nada. Bom demais.`, `${cap(primeiro)} riu da sua história e pediu a mesma de novo, com detalhes.`]);
+  else reacao = pick([`${primeiro} encerrou logo: "Se der certo, me conta."`, `A conversa foi curta e seca, mas você ligou — e isso já conta.`]);
+
+  return `💬 ${inicio} ${topicos.join(" ")} ${reacao}`;
+}
+
 PANELS.pessoa = function () {
   const r = S.rels.find(x => x.key === UI.ctx);
   if (!r) return { titulo: "—", itens: [{ hint: "Essa pessoa saiu da sua vida." }] };
@@ -2384,12 +2622,12 @@ PANELS.pessoa = function () {
   const A = (k, t, s, ic, on, r2) => itens.push({ i: ic, t, s, r: r2 || "1x/ano", disabled: !!ago(k + r.key), on: () => { spend(k + r.key); on(); UI.refresh(); UI.renderAll(); persist(); } });
 
   A("talk", "Conversar", "+Proximidade, quase não custa", "☎️", () => {
-    const d = ri(3, 10) + (hasTrait("gentil") ? 3 : 0); r.rel = clamp(r.rel + d, 0, 100);
-    log(`☎️ Você ligou para <b>${esc(r.nome.split(" ")[0])}</b>. A conversa fluiu.`, "love"); addStat("happy", 3);
+    const d = ri(3, 8) + (hasTrait("gentil") ? 3 : 0) + (S.idade < 18 ? 1 : 0); r.rel = clamp(r.rel + d, 0, 100);
+    log(conversaDetalhada(r, false), "love"); addStat("happy", ri(2, 5));
   });
   A("time", "Passar tempo junto", "Melhor forma de manter alguém", "🫂", () => {
     const d = ri(7, 16) + (hasTrait("gentil") ? 3 : 0); r.rel = clamp(r.rel + d, 0, 100);
-    log(`🫂 Vocês passaram o dia juntos. <b>${esc(r.nome.split(" ")[0])}</b> é de novo importante na sua rotina.`, "love"); addStat("happy", 7);
+    log(conversaDetalhada(r, true), "love"); addStat("happy", ri(5, 9));
   });
   A("comp", "Elogiar de coração", "Funciona demais, inclusive com você", "💬", () => {
     r.rel = clamp(r.rel + ri(4, 12), 0, 100); log(`💬 Você disse exatamente o que <b>${esc(r.nome.split(" ")[0])}</b> precisava ouvir.`, "good");
@@ -2431,16 +2669,36 @@ PANELS.pessoa = function () {
       } });
     if (r.meta.casado) {
       itens.push({ i: "📜", t: "Assinar acordo pré-nupcial", s: "Protege patrimônio se acabar", r: money(9000), disabled: !!ago("prenup") || r.meta.prenup, on: () => { spend("prenup"); pay(9000); r.meta.prenup = true; log("📜 Acordo assinado. Romântico, mas prudente.", "money"); UI.refresh(); } });
-      itens.push({ i: "🧒", t: "Ter um filho", s: "Vira sua vida de cabeça para baixo", r: pct(clamp(80 - Math.abs(S.idade - 32) * 2, 10, 92)) + "%", disabled: !!ago("filho") || S.idade > 52, on: () => {
+      itens.push({ i: "🧒", t: "Ter um filho", s: r.sexo === (S.genero === "m" ? "homem" : "mulher") ? "Adoção ou doação — o caminho de vocês" : "Vira sua vida de cabeça para baixo", r: pct(clamp((0.85 - Math.abs(S.idade - 32) / 28) * (S.fertilidade || 1), 0.05, 0.96)) + "%", disabled: !!ago("filho") || S.idade > 52, on: () => {
         spend("filho");
-        if (chance(clamp(0.85 - Math.abs(S.idade - 32) / 28, 0.1, 0.95))) {
-          const p = DATA.paises.find(x => x.k === S.pais);
+        const p = DATA.paises.find(x => x.k === S.pais);
+        const fertil = clamp((0.85 - Math.abs(S.idade - 32) / 28) * (S.fertilidade || 1), 0.05, 0.96);
+        const mesmoSexo = r.sexo === (S.genero === "m" ? "homem" : "mulher");
+        if (mesmoSexo) {
+          const via = chance(0.55) ? "adoção" : chance(0.6) ? "fertilização in vitro" : "doação de gameta";
+          if (chance(0.78)) {
+            const f = mk("filho", chance(0.5) ? "Filho" : "Filha", pick(p.m.concat(p.f)) + " " + S.nome.split(" ")[1], ri(0, 6), 80 + ri(0, 18), chance(0.5) ? "mulher" : "homem");
+            S.rels.push(f); r.meta.filhos = (r.meta.filhos || 0) + 1;
+            log(`🍼 <b>Chegou ${esc(f.nome.split(" ")[0])}!</b> A ${via === "adoção" ? "adoção saiu em poucos meses: criança de " + f.idade + " ano(s), olhos grandes e sorriso de quem já sabia que era bem-vindo(a)" : via === "fertilização in vitro" ? "fertilização in vitro: o procedimento custou " + money(Math.round(clamp(S.money * 0.04, 8000, 90000))) + " e valeu cada centavo" : "doação de gameta e o caminho até o útero"} — ${esc(f.nome.split(" ")[0])} tem ${f.idade} ano(s) e a casa inteira é de vocês dois.`, "love");
+            addStat("happy", 24); addStat("health", -4);
+          } else { log(`🤍 A ${via} não rolou dessa vez. A papelada parou, a fila andou devagar. Vocês respiram e recomeçam.`, "warn"); addStat("happy", -6); }
+          UI.refresh(); UI.renderAll(); persist();
+          return;
+        }
+        if (chance(fertil)) {
           const sexo = chance(0.5) ? "mulher" : "homem";
           const f = mk("filho", sexo === "mulher" ? "Filha" : "Filho", pick((sexo === "mulher" ? p.f : p.m) || p.m) + " " + S.nome.split(" ")[1], 0, 80 + ri(0, 18), sexo);
           S.rels.push(f); r.meta.filhos = (r.meta.filhos || 0) + 1;
           log(`🍼 <b>Nasceu ${esc(f.nome.split(" ")[0])}!</b> ${sexo === "mulher" ? "Uma menina" : "Um menino"} com ${ri(2800, 4300)} gramas.`, "love");
           addStat("happy", 24); addStat("health", -6);
-        } else { log("🤍 Ainda não dessa vez. Vocês respiram e tentam de novo.", "warn"); addStat("happy", -5); }
+        } else {
+          const fert = S.fertilidade || 1;
+          log(fert < 0.8
+            ? `🩺 O exame veio: fertilidade baixa, do lado ${chance(0.5) ? "seu" : "de " + esc(r.nome.split(" ")[0])}. "Dá para tentar com acompanhamento", disse o médico. Ainda não dessa vez.`
+            : `🤍 Ainda não dessa vez. Vocês respiram e tentam de novo.`, "warn");
+          if (fert < 0.8 && chance(0.4)) { addStat("happy", -8); flag("tentandoFilho", true); }
+          else addStat("happy", -5);
+        }
         UI.refresh(); UI.renderAll(); persist();
       } });
       itens.push({ i: "⚖️", t: "Pedir divórcio", s: "Divide o patrimônio", r: "Irreversível", on: () => UI.confirm("Encerrar o casamento?", "Você perde cerca de metade do que tem (menos com pré-nupcial).", () => { divorce(r); UI.closeSheet(); UI.renderAll(); }) });
@@ -2522,6 +2780,8 @@ PANELS.more = function () {
   itens.push({ sec: "🧬 Você" });
   itens.push({ i: "🪪", t: `${S.nome}`, s: `Traços: ${S.tracos.map(t => DATA.traits.find(x => x.k === t).nome).join(", ")} · Karma: ${karmaLabel()}`, r: fameLevel(), disabled: true });
   itens.push({ i: "📊", t: "Prontuário da vida", s: "Idade, escola, trabalho e número de eventos", r: "abrir", on: () => UI.go("pront") });
+  itens.push({ sec: "🤖 Narrador" });
+  itens.push({ i: "✨", t: "Momento especial", s: aiAtiva() ? "Escrito pela IA que você configurou (sua chave fica só no seu aparelho)" : "Narrador local sempre disponível · IA opcional nas configurações", r: "abrir", on: () => UI.go("ia") });
   itens.push({ sec: "🌍 No mundo" });
   itens.push({ i: "🧳", t: "Imigrar para outro país", s: "Recomeça renda e abre outras oportunidades", r: S.money > 40000 ? money(40000) : "sem saldo", disabled: S.idade < 18 || S.money < 40000, on: () => UI.go("migrar") });
   itens.push({ i: "📺", t: "Vida de celebridade", s: S.fame > 20 ? `${fameLevel()} — convites, paparazzi e proposta indecente` : "Sua fama é baixa demais", disabled: S.fame < 20, on: () => UI.go("fama") });
@@ -2619,6 +2879,107 @@ PANELS.ajustes = function () {
     { i: "📥", t: "Salvar agora", s: "Guarda no navegador", r: "ok", on: () => { persist(); UI.toast("💾 Vida salva."); } },
     { i: "📖", t: "Como jogar", s: "Resumo das mecânicas", r: "abrir", on: () => UI.comoJogar() }
   ] };
+};
+
+/* ---------------- Narrador de IA (opcional, chave só no aparelho) ----------------
+   O jogo funciona 100% offline com o narrador local. A IA é extra: o jogador
+   cola a PRÓPRIA chave de API aqui, que fica salva somente no localStorage
+   dele ("minhavida.ai.v1") — nunca vai para o código nem para o repositório. */
+const AI_LS = "minhavida.ai.v1";
+function aiCfg() { try { return JSON.parse(localStorage.getItem(AI_LS)) || {}; } catch (e) { return {}; } }
+function salvarAiCfg(cfg) { localStorage.setItem(AI_LS, JSON.stringify(cfg)); }
+function aiAtiva() { const c = aiCfg(); return !!(c.url && c.key); }
+
+function contextoVida() {
+  const limpar = t => String(t).replace(/<[^>]*>/g, "");
+  const tracos = S.tracos.map(k => (DATA.traits.find(t => t.k === k) || {}).nome).filter(Boolean).join(", ") || "nenhum";
+  const ultimos = S.log.slice(-6).map(x => `${x.i} anos: ${limpar(x.t)}`).join(" | ");
+  return `Personagem: ${S.nome}, ${S.idade} anos, vive em ${S.paisNome} (moeda local: ${moedaAtual().s}).`
+    + ` Traços: ${tracos}. Sexualidade: ${({ hetero: "heterossexual", bi: "bissexual", homem: "homossexual", mulher: "sapphic" })[S.sexualidade] || "heterossexual"}.`
+    + ` Família: nível ${S.familia}${DATA.familias.find(f => f.k === S.familia) ? " (" + DATA.familias.find(f => f.k === S.familia).nome + ")" : ""}. Trabalho: ${S.job ? S.job.nome : "desempregado(a)"}.`
+    + ` Escola: ${S.edu.etapa}${S.edu.curso ? ", cursando " + nomeCurso(S.edu.curso) : ""}.`
+    + ` Dinheiro: ${S.money} (unidade base do país). Fama: ${S.fame}. Karma: ${S.karma}.`
+    + ` Status: saúde ${Math.round(S.stats.health)}, felicidade ${Math.round(S.stats.happy)}, inteligência ${Math.round(S.stats.smarts)}, aparência ${Math.round(S.stats.looks)}.`
+    + ` Últimos registros da vida: ${ultimos || "início de vida"}.`;
+}
+
+const SYS_NARRADOR = "Você é o narrador de um simulador de vida em português do Brasil, estilo BitLife. Responda SOMENTE com um objeto JSON válido, sem markdown, sem crases, sem comentários. Formato exato: {\"icone\":\"um emoji\",\"titulo\":\"título curto\",\"texto\":\"o momento em 2 a 5 frases, em segunda pessoa\",\"opts\":[{\"t\":\"opção curta\",\"s\":\"descrição de uma linha\",\"stats\":{\"health\":0,\"happy\":0,\"smarts\":0,\"looks\":0},\"money\":0,\"log\":\"o que acontece depois da escolha, em 1 a 2 frases\"}]}. Regras: 2 a 4 opções; deltas de status entre -20 e +20; dinheiro é número na unidade base do país (pode ser negativo); o momento deve ser interessante, encaixar na vida descrita no contexto e oferecer escolhas reais com consequências; temas pesados (drogas, bebida, depressão, ansiedade, identidade, sexualidade) são permitidos se tratados com responsabilidade e realismo; NUNCA descreva métodos de suicídio ou automutilação — se o contexto indicar crise, ofereça opções de ajuda (ligar 188/CVV, ir ao hospital, falar com alguém de confiança) e a recovery; não mencione que é uma IA nem peça dados do jogador.";
+
+async function pedirMomentoIA() {
+  const c = aiCfg();
+  const r = await fetch(c.url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
+    body: JSON.stringify({ model: c.model || "gpt-4o-mini", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\nCrie UM momento especial para essa vida agora." }], temperature: 1.0 })
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  const txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("resposta sem JSON");
+  const ev = JSON.parse(m[0]);
+  if (!ev || !Array.isArray(ev.opts) || !ev.opts.length) throw new Error("momento sem opções");
+  return ev;
+}
+
+function eventoDaIA(ev) {
+  const opts = ev.opts.slice(0, 4).map(o => ({
+    i: "▫️", t: esc(o.t || "…"), s: o.s ? esc(o.s) : "",
+    fx: () => ({
+      stats: o.stats && typeof o.stats === "object" ? o.stats : {},
+      money: typeof o.money === "number" ? Math.round(o.money) : 0,
+      text: o.log ? esc(o.log) : "", k: "good"
+    })
+  }));
+  UI.event({ icone: ev.icone || "✨", titulo: esc(ev.titulo || "Um momento da sua vida"), note: "Narrado pela sua IA", texto: esc(ev.texto || ""), opts }, () => { UI.closeSheet(); UI.renderAll(); persist(); });
+}
+
+async function momentoIA() {
+  if (!aiAtiva()) { UI.toast("Configure sua chave primeiro."); UI.go("ia"); return; }
+  UI.toast("🤖 A IA está escrevendo o momento…");
+  try {
+    eventoDaIA(await pedirMomentoIA());
+  } catch (e) {
+    UI.toast("A IA falhou (" + esc(e.message) + "). Usando o narrador local.");
+    momentoLocal();
+  }
+}
+
+function momentoLocal() {
+  const list = DATA.momentosLocais || [];
+  const m = list.length ? pick(list) : { icone: "✨", titulo: "Um momento seu", texto: "A vida segue, com suas escolhas.", opts: [{ t: "Seguir em frente", s: "O próximo ano começa", fx: () => ({ stats: { happy: 3 } }) }] };
+  UI.event({ icone: m.icone || "✨", titulo: m.titulo, note: "Momento da sua vida", texto: m.texto, opts: m.opts }, () => { UI.closeSheet(); UI.renderAll(); persist(); });
+}
+
+PANELS.ia = function () {
+  const c = aiCfg();
+  const itens = [];
+  itens.push({ hint: "A IA é <b>opcional</b>: o jogo inteiro funciona offline com o narrador local. Se quiser momentos escritos por uma IA de verdade, cole <b>a sua própria chave de API</b> — ela fica salva <b>somente neste aparelho</b> (localStorage) e nunca é enviada para o site, para o jogo ou para o repositório." });
+  itens.push({ html: `<div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <label style="font-size:12px;color:var(--ink-3)">Endpoint (compatível com OpenAI)</label>
+    <input id="aiUrl" type="text" autocomplete="off" value="${esc(c.url || "https://api.openai.com/v1/chat/completions")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
+    <label style="font-size:12px;color:var(--ink-3)">Chave da API (sk-…)</label>
+    <input id="aiKey" type="password" autocomplete="off" placeholder="Cole sua chave aqui" value="${esc(c.key || "")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
+    <label style="font-size:12px;color:var(--ink-3)">Modelo</label>
+    <input id="aiModel" type="text" autocomplete="off" value="${esc(c.model || "gpt-4o-mini")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
+  </div>` });
+  itens.push({ i: "💾", t: "Salvar configuração", s: aiAtiva() ? "IA ativa neste aparelho" : "Sem chave salva ainda", rk: aiAtiva() ? "ok" : "", on: () => {
+    const url = ($("#aiUrl") || {}).value || "", key = ($("#aiKey") || {}).value || "", model = ($("#aiModel") || {}).value || "gpt-4o-mini";
+    if (!url.trim() || !key.trim()) { UI.toast("Preencha URL e chave."); return; }
+    salvarAiCfg({ url: url.trim(), key: key.trim(), model: model.trim() });
+    UI.toast("💾 Configuração salva neste aparelho."); UI.refresh();
+  } });
+  itens.push({ i: "🧪", t: "Testar conexão", s: "Pede um pedido mínimo à API", r: aiAtiva() ? "IA" : "local", disabled: !aiAtiva(), on: async () => {
+    UI.toast("🧪 Testando…");
+    try { await pedirMomentoIA(); UI.toast("✅ A IA respondeu! Gere um momento especial."); }
+    catch (e) { UI.toast("❌ Falhou: " + esc(e.message)); }
+  } });
+  itens.push({ i: "🗑️", t: "Apagar chave e configuração", s: "Remove do localStorage deste aparelho", rk: "no", disabled: !aiAtiva(), on: () => { localStorage.removeItem(AI_LS); UI.toast("Configuração apagada."); UI.refresh(); } });
+  itens.push({ sec: "✨ Gerar momento" });
+  itens.push({ i: "✨", t: "Momento especial (IA)", s: "Um evento único escrito pela IA para a sua vida", r: aiAtiva() ? "IA" : "narrador local", disabled: !!ago("iaMomento"), on: () => { spend("iaMomento"); UI.closeSheet(); momentoIA(); } });
+  itens.push({ i: "📖", t: "Momento do narrador local", s: "Sem internet, sem chave — sempre funciona", r: "offline", on: () => { UI.closeSheet(); momentoLocal(); } });
+  itens.push({ hint: "Temas sensíveis: a IA recebe instruções para tratar saúde mental com responsabilidade e <b>nunca detalhar métodos de suicídio</b>. Em crise de verdade, no mundo real, ligue <b>188</b> (CVV) — gratuito, 24h." });
+  return { titulo: "🤖 Narrador de IA", sub: "Opcional · sua chave fica só no seu aparelho", itens };
 };
 
 /* ============ 50-events-crianca.js ============ */
@@ -3282,6 +3643,353 @@ DATA.faixas = [
   { k: "caseiro", icone: "💍", nome: "Casamento longo", desc: "50 anos de casamento.", check: (s, r) => s.flags.anosCasado >= 50 }
 ];
 
+/* ============ 57-events-mente.js ============ */
+/* ============================================================
+   9b. Saúde mental, substâncias, identidade (conteúdo 18+)
+   Temas pesados com responsabilidade. Sem doença física.
+   Crise: sem detalhe de método — ajuda sempre na mesa (188/CVV).
+   ============================================================ */
+
+/* ---------------- depressão ---------------- */
+EV({ id: "depressao-inicio", min: 13, max: 34, w: 5, once: true, icone: "🌧️", titulo: "Um peso sem nome",
+  texto: "Nada te faz feliz há semanas. Acordar cansa, comer sem fome, rir sem graça. Você não sabe explicar — e ninguém perguntou.",
+  opts: [
+    { t: "Contar para alguém de confiança", i: "🗣️", fx: () => { const alv = pick(S.rels.filter(r => r.vivo && ["mae", "pai", "par", "amigo"].includes(r.kind))) || null; if (alv) { alv.rel = clamp(alv.rel + 8, 0, 100); log(`🌧️ Você contou a <b>${esc(alv.nome.split(" ")[0])}</b>. A pessoa ouviu sem julgar e te ofereceu o ombro dela. Não curou — mas aliviou.`, "love"); return { ...S_(10), flags: { depressao: true, abriuJogo: true } }; } log("🌧️ Você não achou com quem falar e guardou tudo para si. O peso ficou.", "bad"); return { ...S_(-8), flags: { depressao: true } }; } },
+    { t: "Marcar com um psicólogo", i: "🛋️", s: "Terapia semanal, custa por sessão", fx: () => { pay(Math.round(300 * S.custos) * 8); log("🛋️ Você começou a terapia. A primeira sessão foi só você chorando sem entender por quê. A psicóloga disse: 'isso tem nome, e tem tratamento'.", "good"); return { ...S_(14, 4), flags: { depressao: true, emTerapia: true } }; } },
+    { t: "Engolir o choro e seguir", i: "😶", fx: () => { log("🌧️ Você sorriu no trabalho, na escola, em casa. Por dentro, o peso só cresceu. Ninguém viu — inclusive você.", "bad"); return { ...S_(-12), flags: { depressao: true, escondeu: true } }; } }
+  ] });
+
+EV({ id: "depressao-tratar", min: 14, max: 70, w: 6, cond: (s) => s.flags.depressao && !s.flags.emTerapia, icone: "🛋️", titulo: "A psicóloga insistiu",
+  texto: "A profissional te atendeu de graça no posto: 'Depressão não é frescura. Quer tentar?' Você estava em casa há três dias sem tirar o pijama.",
+  opts: [
+    { t: "Aceitar o tratamento", i: "✅", fx: () => { log("🛋️ O posto te encaminhou. Terapia gratuita + remédio recebido na hora. Começou difícil, mas você voltou a sentir gosto em alguma coisa.", "good"); return { ...S_(16, 6), flags: { depressao: false, emTerapia: true, tratouDepressao: true } }; } },
+    { t: "Recusar: 'eu me viro sozinho'", i: "🙅", fx: () => { log("🙅 Você fechou a porta. Sozinho contra a própria cabeça é a batalha mais pesada que existe.", "bad"); return { ...S_(-10), flags: { recusouTratamento: true } }; } }
+  ] });
+
+EV({ id: "depressao-recaida", min: 15, max: 80, w: 4, cond: (s) => s.flags.tratouDepressao && s.stats.happy < 35, icone: "🌗", titulo: "O escuro voltou",
+  texto: "Depois de meses claro, a névoa desce de novo. Você até pensou que era frescura sua — e aí vem a culpa por pensar isso.",
+  opts: [
+    { t: "Voltar ao psicólogo sem culpa", i: "🔁", fx: () => { pay(Math.round(300 * S.custos) * 4); log("🔁 Recaída faz parte do caminho. Ajustaste a dose, voltaste às sessões e a névoa levantou devagar.", "good"); return { ...S_(8), flags: { emTerapia: true } }; } },
+    { t: "Deixar passar mais uma vez", i: "🕳️", fx: () => { log("🕳️ Você aguentou calado. Aguentou muito. Mas aguentar todo dia é um jeito de se afundar.", "bad"); return { ...S_(-14), flags: { depressao: true } }; } }
+  ] });
+
+/* ---------------- ansiedade ---------------- */
+EV({ id: "ansiedade-social", min: 10, max: 30, w: 4, icone: "😰", titulo: "O coração acelera antes de falar",
+  texto: "Apresentação na escola, reunião, festa: tudo vira palco. Você ensaia frases na cabeça e transpira antes de abrir a boca.",
+  opts: [
+    { t: "Encarar de propósito", i: "🎤", chance: 0.5 + 0.1, attr: "happy", dc: 50, drama: (ok) => ok ? "🎤 Você fez a apresentação tremendo — e terminou. Alguém aplaudiu. Você sobreviveu ao pior cenário." : "😰 Você travou no meio da frase e saiu da sala. Mas no dia seguinte voltou e falou baixinho, e falou.", fx: () => ({ ...S_(8, 2), flags: { encarouMedo: true } }), fail: () => ({ ...S_(-6), flags: { ansiedade: true } }) },
+    { t: "Buscar ajuda (TCC funciona)", i: "🧠", fx: () => { pay(Math.round(280 * S.custos) * 6); log("🧠 A terapia cognitivo-comportamental te ensinou a desmontar o pensamento ansioso em pedacinhos. Levou meses, mas o palco virou só uma sala.", "good"); return { ...S_(12, 4), flags: { tratouAnsiedade: true } }; } },
+    { t: "Sumir de tudo e de todos", i: "🫥", fx: () => { log("🫥 Você se isolou. A ansiedade te convenceu de que ficar em casa era segurança — e a solidão virou mais um peso.", "bad"); return { ...S_(-12), flags: { ansiedade: true, isolado: true } }; } }
+  ] });
+
+/* ---------------- psicose / episódios ---------------- */
+EV({ id: "psicose-episodio", min: 16, max: 60, w: 2, cond: (s) => s.stats.happy < 20 || s.flags.depressao, icone: "🌀", titulo: "A realidade ficou estranha",
+  texto: "Semanas de sono ruim transformaram o mundo em cenário de filme: sons de aviso, coincidências demais, a sensação de que alguém controla seus pensamentos.",
+  opts: [
+    { t: "Ir ao psiquiatra hoje", i: "🏥", fx: () => { pay(Math.round(400 * S.custos) * 3); log("🏥 O psiquiatra examinou, mandou exames e iniciou medicação. 'Isso tem nome e tratamento' — e tinha mesmo. Você voltou a pisar no chão.", "good"); return { ...S_(10, 6), flags: { tratouPsicose: true, depressao: false, psicose: false } }; } },
+    { t: "Achar que é só falta de café", i: "☕", fx: () => { log("☕ Você tomou três cafés e ignorou os sinais. O episódio se prolongou, e você perdeu dias que não voltam.", "bad"); return { ...S_(-16), flags: { psicose: true } }; } }
+  ] });
+
+/* ---------------- álcool ---------------- */
+EV({ id: "alcool-rotina", min: 21, max: 65, w: 4, cond: (s) => s.stats.happy < 40 || hasTrait("rebelde"), icone: "🍺", titulo: "A garrafa virou rotina",
+  texto: "Primeiro era só no fim de semana. Depois foi o copo da noite para 'dormir'. Agora o dia só começa com ela — e ninguém comentou.",
+  opts: [
+    { t: "Cortar de vez", i: "🚱", chance: 0.4, attr: "health", dc: 55, drama: (ok) => ok ? "🚱 Você secou sozinho, com água com gás e teimosia. O corpo reclamou uma semana; a cabeça agradeceu o resto da vida." : "🍺 A abstinência te venceu na terceira noite. Você voltou — e agora sabe que não foi frescura.", fx: () => ({ ...S_(10, 8), flags: { seco: true } }), fail: () => ({ ...S_(-8), flags: { alcoolatra: true } }) },
+    { t: "Procurar um AA (gratuito)", i: "🪑", fx: () => { log("🪑 A sala de reunião te acolheu: gente comum, copo de café e a frase 'eu também bebia por motivo diferente'. Você não é o único. Nunca foi.", "good"); return { ...S_(14, 6), flags: { emAA: true, alcoolatra: false, seco: true } }; } },
+    { t: "Aceitar que é assim mesmo", i: "🫗", fx: () => { log("🫗 Você justificou: 'desestressa', 'ajuda a dormir'. O corpo começou a cobrar a conta — fígado inflamado, sono picotado, dinheiro escorrendo.", "bad"); return { ...S_(-14, -10), flags: { alcoolatra: true } }; } }
+  ] });
+
+EV({ id: "alcool-internacao", min: 25, max: 75, w: 5, cond: (s) => s.flags.alcoolatra, icone: "🏥", titulo: "O corpo mandou parar",
+  texto: "Você acordou com tremor, suor e um medo sem explicação. O médico do pronto-socorro foi direto: 'abstinência grave. Isso não é frescura, é doença — e tem tratamento'.",
+  opts: [
+    { t: "Internação de 30 dias", i: "🛏️", fx: () => { pay(Math.round(6000 * S.custos)); log("🛏️ Trinta dias de desintoxicação e acompanhamento. Você saiu magro, trêmulo de alívio e sóbrio — e a família aprendeu a te amar de novo sem a garrafa no meio.", "good"); return { ...S_(18, 14), flags: { alcoolatra: false, seco: true, tratouAlcool: true } }; } },
+    { t: "Voltar para casa e 'controlar'", i: "🏠", fx: () => { log("🏠 Você controlou por duas semanas. Depois o corpo decidiu por você: mais uma crise, mais um pronto-socorro, mais medo.", "bad"); return { ...S_(-10, -8), flags: { recaiAlcool: true } }; } }
+  ] });
+
+/* ---------------- drogas ---------------- */
+EV({ id: "festa-drogas", min: 18, max: 38, w: 4, cond: (s) => s.stats.happy < 55 || hasTrait("atrevido"), icone: "🎉", titulo: "Algo na mesa do amigo",
+  texto: "A festa está boa, a música alta e o amigo empurra um ecstasy e diz: 'só uma vez, ninguém vê'. A balada de quem quer sentir alguma coisa diferente.",
+  opts: [
+    { t: "Tomar, uma única vez", i: "💊", chance: 0.45, attr: "happy", dc: 50, drama: (ok) => ok ? "💊 A noite foi eufórica e você acordou com a sensação de que escapou de algo sem saber o que era. Por enquanto." : "😵‍💫 A 'uma vez' te custou dois dias de ânsia, mandíbula travada e um pensamento estranho: 'quero de novo'.", fx: () => ({ ...S_(12, -6), flags: { experimentouDroga: true } }), fail: () => ({ ...S_(-10, -8), flags: { experimentouDroga: true, curiosidadeDroga: true } }) },
+    { t: "Recusar com jeitinho", i: "🙅", fx: () => { log("🙅 'Hoje eu dirijo.' A festa continuou sem você na mesma frequência — e você foi embora com a cabeça sua.", "good"); return { ...S_(4), karma: 2 }; } },
+    { t: "Aceitar e experimentar outra coisa também", i: "🌀", chance: 0.3, attr: "happy", dc: 45, drama: (ok) => ok ? "🌀 Você passou a noite testando tudo e acordou sem memória de parte dela. A palavra 'dependência' passou pela sua cabeça e você mandou ela embora." : "🚑 Você passou mal na casa de um estranho e acordou no hospital, devolvendo o favor a quem te achou desmaiado.", fx: () => ({ ...S_(-6, -10), flags: { vicioDrogas: true } }), fail: () => ({ ...S_(-24, -20), money: -ri(2000, 15000), flags: { vicioDrogas: true, vexame: true } }) }
+  ] });
+
+EV({ id: "oferta-revenda", min: 18, max: 45, w: 3, cond: (s) => s.money < 30000 * S.custos || hasTrait("rebelde"), icone: "💼", titulo: "A proposta do conhecido",
+  texto: "O conhecido apareceu no bar: 'trabalho rápido, sem esforço, paga bem. Você só guarda e entrega às vezes. Ninguém se machuca'. A frase ensaiada de sempre.",
+  opts: [
+    { t: "Aceitar e faturar", i: "🤑", chance: 0.4, attr: "happy", dc: 50, karmaHelps: true, drama: (ok) => ok ? "💼 Você entregou sem se identificar. O dinheiro entrou limpo... para o seu bolso, não para a sua consciência." : "🚨 A polícia monitorava o ponto. Você foi pego na terceira entrega — e a lei não faz diferença para quem já tem ficha.", fx: () => ({ money: ri(8000, 60000), karma: -25, flags: { vendeuDrogas: true } }), fail: () => ({ money: -ri(1000, 8000), karma: -20, flags: { presaLeve: true } }) },
+    { t: "Recusar e denunciar anônimo", i: "📞", fx: () => { log("📞 Você recusou e fez denúncia anônima. A rua ficou sem o ponto — e sem você. Nem todo herói usa capa; alguns usam vergonha na cara.", "good"); return { ...S_(4), karma: 15 }; } },
+    { t: "Recusar e sumir do bar", i: "🚪", fx: () => { log("🚪 Você pagou sua rodada e foi embora sem olhar para trás. O conhecido entendeu. A rua lembra.", "warn"); return { ...S_(2), karma: 5 }; } }
+  ] });
+
+EV({ id: "reabilitacao", min: 18, max: 60, w: 5, cond: (s) => s.flags.vicioDrogas || s.flags.alcoolatra, icone: "🔄", titulo: "A conta chegou",
+  texto: "Trabalho, família, dinheiro, saúde: tudo pegou fogo ao mesmo tempo. O espelho pergunta 'até quando?', e você não tem resposta honesta.",
+  opts: [
+    { t: "Internação em clínica (90 dias)", i: "🏥", fx: () => { pay(Math.round(12000 * S.custos)); log("🏥 Noventa dias de rotina: detox, terapia coletiva, grupo de familiares. Saiu limpo há sete meses — e a recaída ainda bate à porta, mas você aprendeu a abrir a porta contrária.", "good"); return { ...S_(20, 16), flags: { vicioDrogas: false, alcoolatra: false, limpo: true } }; } },
+    { t: "Tratamento ambulatorial", i: "🗓️", fx: () => { pay(Math.round(1500 * S.custos) * 6); log("🗓️ Você foi e voltou todas as semanas. Devagar, com CAPS e grupo, você aprendeu que dependência se trata como doença — não como fraqueza.", "good"); return { ...S_(12, 8), flags: { vicioDrogas: false, alcoolatra: false, limpo: true } }; } },
+    { t: "'Eu controlo', mente a dependência", i: "🎭", fx: () => { log("🎭 Você jurou controlar. O corpo desmentiu em público: tremedeira numa reunião, dinheiro sumindo, amigos afastando-se. O fundo do poço não é dramático — ele é silencioso.", "bad"); return { ...S_(-20, -16), flags: { fundoDoPoco: true } }; } }
+  ] });
+
+/* ---------------- crise (tema sensível, sem detalhe de método) ---------------- */
+EV({ id: "crise-suicida", min: 14, max: 90, w: 2, repeat: true, rep: 2, icone: "🆘",
+  note: "Conteúdo sensível. Na vida real: CVV 188, 24h, gratuito.",
+  cond: (s) => s.flags.depressao || s.flags.bipolar || s.stats.happy < 25 || s.flags.fundoDoPoco,
+  texto: "Tem noites em que o cansaço vira algo maior que você: a cabeça diz que o mundo seria melhor sem você nele. Isso não é fraqueza, não é frescura e não é verdade — é sintoma. E sintoma tem tratamento.",
+  opts: [
+    { t: "Ligar no 188 (CVV)", i: "📞", fx: () => { log("📞 A voz do outro lado não te apressou. Ficaram no telefone até a sua respiração acalmar. 'Você não está sozinho nessa' — e por hoje, era verdade.", "good"); return { ...S_(16, 4), flags: { pediuAjuda: true, criseSuperada: true, depressao: true } }; } },
+    { t: "Ir ao pronto-socorro agora", i: "🏥", fx: () => { pay(Math.round(200 * S.custos)); log("🏥 A avaliação foi rápida e sem julgamento. Te deram acolhimento, encaminhamento e remédio para as noites. Você saiu de lá vivo — e isso já é vitória.", "good"); return { ...S_(14, 6), flags: { pediuAjuda: true, criseSuperada: true } }; } },
+    { t: "Ligar para quem te ama", i: "🤝", fx: () => { const alv = S.rels.find(r => r.vivo && ["mae", "pai", "par", "amigo"].includes(r.kind)); if (alv) { alv.rel = clamp(alv.rel + 12, 0, 100); log(`🤝 Você ligou e disse a verdade para <b>${esc(alv.nome.split(" ")[0])}</b>. A pessoa veio te buscar. Vocês choraram junto e assistiram uma bobagem até o sono chegar.`, "love"); return { ...S_(18), flags: { pediuAjuda: true, criseSuperada: true } }; } log("🤝 Você ligou para um número que atendia rápido e ficou ouvindo a voz até dormir.", "warn"); return { ...S_(8), flags: { pediuAjuda: true } }; } },
+    { t: "Ficar em silêncio e aguentar sozinho", i: "🌑", chance: 0.25, attr: "happy", dc: 30, drama: (ok) => ok ? "🌑 Você aguentou — e essa foi a última vez que passou por isso sem pedir ajuda. Aprendeu o limite e nunca mais testou." : "🌑 Aquela noite foi a última que você tentou sozinho.", fx: () => ({ ...S_(6), flags: { criseSuperada: true } }), fail: () => ({ death: true, causa: "crise", deathText: "🌑 Aquela noite foi a última. Se você está passando por isso na vida real, ligue 188 (CVV) — gratuito, 24h. Você importa." }) }
+  ] });
+
+/* ---------------- sexualidade ---------------- */
+EV({ id: "sexualidade-descoberta", min: 12, max: 24, w: 4, once: true, cond: (s) => !s.flags.descobertaSex, icone: "💭", titulo: "O espelho e o coração",
+  texto: "Você reparou: seu coração acelera com pessoas que 'não deveriam'. Não é crime, não é doença, não é fase — é você. E agora a pergunta grande: o que fazer com isso?",
+  opts: [
+    { t: "Aceitar com calma e no seu tempo", i: "🌈", fx: () => { const o = pick(["bi", "homem", "mulher"]); S.sexualidade = o; flag("descobertaSex", true); log("🌈 Você se deu permissão. No seu tempo, sem rótulo apressado: você sabe quem você ama — e isso não muda quem você é.", "love"); return S_(10); } },
+    { t: "Guardar tudo só para si", i: "🤐", chance: 0.55, attr: "happy", dc: 50, drama: (ok) => ok ? "🤐 Você guardou. Anos depois, olhando para trás, entendeu que guardar também é uma forma de se proteger — e que a verdade continua verdadeira." : "🤐 O segredo pesou tanto que vazou num impulso. A casa inteira soube e você não soube o que fazer com o assusto.", fx: () => ({ ...S_(-8), flags: { segredoPesado: true } }), fail: () => { const o = pick(["bi", "homem", "mulher"]); S.sexualidade = o; return { ...S_(-14), flags: { vazouSegredo: true } }; } },
+    { t: "Buscar um psicólogo que respeite", i: "🛋️", fx: () => { pay(Math.round(300 * S.custos) * 5); log("🛋️ O psicólogo foi claro: não há nada a 'curar' em quem você ama — há liberdade a organizar. Você saiu da sala mais leve do que em anos.", "good"); return { ...S_(14), flags: { descobertaSex: true, sexualidadeLivre: true } }; } }
+  ] });
+
+EV({ id: "coming-out", min: 14, max: 40, w: 4, once: true, cond: (s) => (s.sexualidade && s.sexualidade !== "hetero") && !s.flags.saiuArmario, icone: "🏳️‍🌈", titulo: "A hora da verdade",
+  texto: "Chegou o dia de dizer em voz alta quem você ama. A mesa está posta, a família está reunida e o coração bate na garganta.",
+  opts: [
+    { t: "Contar para a família", i: "🗣️", chance: () => clamp(0.45 + S.rels.filter(r => r.vivo && ["mae", "pai"].includes(r.kind)).reduce((a, r) => a + r.rel, 0) / 400 + (hasTrait("carisma") ? 0.1 : 0) - (hasTrait("rebelde") ? 0.05 : 0), 0.15, 0.95), attr: "happy", dc: 55, drama: (ok) => ok ? "🏳️‍🌈 Você disse. Houve silêncio, suspiros — e um abraço que valia todos os silêncios. Sua família aprendeu; você continuou inteiro." : "🏳️‍🌈 Você disse. A reação foi dura: portas bateram, frases antigas voltaram. Você ficou de pé mesmo assim — e não precisa do aval deles para ser você.", fx: () => ({ ...S_(12), flags: { saiuArmario: true, familiaApoiou: true } }), fail: () => { S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 15, 0, 100); }); return { ...S_(-10), flags: { saiuArmario: true, familiaRejeitou: true } }; } },
+    { t: "Contar só para um pessoa segura", i: "🤝", fx: () => { const alv = S.rels.find(r => r.vivo && ["irma", "irmao", "amigo"].includes(r.kind)) || null; if (alv) { alv.rel = clamp(alv.rel + 15, 0, 100); log(`🤝 Você contou primeiro para <b>${esc(alv.nome.split(" ")[0])}</b>, que ouviu com naturalidade: "desde quando você já sabe?". O peso saiu pela metade.`, "love"); return { ...S_(10), flags: { aliadoSecreto: true, saiuArmario: true } }; } log("🤝 Você não achou aliado e adioul. O segredo continua seu — e a verdade continua verdadeira.", "warn"); return { ...S_(-4), flags: { segredoPesado: true } }; } },
+    { t: "Viver no seu tempo", i: "⏳", fx: () => { log("⏳ Você escolheu seu ritmo. Ninguém precisa saber tudo agora — e você não deve explicação a ninguém que não te respeita.", "warn"); return { ...S_(4), flags: { noSeuTempo: true } }; } }
+  ] });
+
+/* ---------------- identidade de gênero ---------------- */
+EV({ id: "genero-identidade", min: 11, max: 30, w: 2, once: true, icone: "🪞", titulo: "A pessoa do espelho",
+  texto: "Você se olha e algo não bate: o reflexo não combina com quem você sabe que é. Não é fase e não é frescura — é uma pergunta antiga que agora pede resposta.",
+  opts: [
+    { t: "Explorar com terapia de apoio", i: "🌈", fx: () => { pay(Math.round(300 * S.custos) * 6); flag("generoTrans", true); const novoNome = chance(0.5) ? pick(["Alex", "Bia", "Caio", "Dandara", "Elisa", "Rafael", "Val"]) : null; if (novoNome) { S.nome = novoNome + " " + (S.nome.split(" ")[1] || ""); } log("🌈 O psicólogo te acolheu sem pressa: nome novo nos testes, pronome novo no espelho, corpo e história sendo os seus. Você descobriu quem sempre foi — e isso não se inventa, se reconhece.", "love"); return { ...S_(18, 4), flags: { nomeEscolhido: novoNome || "" } }; } },
+    { t: "Viver a dúvida em silêncio", i: "🌗", fx: () => { log("🌗 Você guardou a pergunta. Ela não foi embora — só sentou do seu lado, calada, esperando você estar pronto. E tudo bem não estar pronto hoje.", "warn"); return { ...S_(-6), flags: { duvidaGenero: true } }; } },
+    { t: "Encarar de frente e decidir", i: "💪", chance: 0.5, attr: "happy", dc: 55, drama: (ok) => ok ? "💪 Você decidiu. Cortou o cabelo como queria, trocou a roupa, apresentou-se como é. O mundo se ajustou — ou te ensinou a não depender do olhar dele." : "😞 A tentativa assustou quem por perto, e você recuou para decidir em paz. A decisão não caducou: ela espera.", fx: () => { flag("generoTrans", true); return { ...S_(14), flags: { assumiuGenero: true } }; }, fail: () => ({ ...S_(-8), flags: { duvidaGenero: true } }) }
+  ] });
+
+/* ---------------- mania / bipolaridade ---------------- */
+EV({ id: "bipolar-episodio", min: 15, max: 55, w: 2, cond: (s) => s.stats.happy > 75 || s.flags.depressao, icone: "⚡", titulo: "Os extremos",
+  texto: "Primeiro veio o mês em que você achava que podia tudo: dormia pouco, falava alto, gastava sem ver. Depois veio o chão. Alguém te chamou de 'difícil' — e você sabia que não era isso.",
+  opts: [
+    { t: "Procurar psiquiatra", i: "🧠", fx: () => { pay(Math.round(450 * S.custos) * 4); log("🧠 O diagnóstico veio com nome e plano: estabilizador, sono regular, terapia. Você aprendeu a identificar os sinais e a pedir ajuda antes do desequilíbrio — e a vida ficou plana, do jeito bom.", "good"); return { ...S_(14, 6), flags: { tratouBipolar: true, depressao: false } }; } },
+    { t: "Achar que 'alta energia' é dom", i: "🚀", fx: () => { log("🚀 Você abraçou a montanha-russa. Teve o melhor mês da vida e o pior mês do ano — e nenhum dos dois foi você inteiro.", "bad"); return { ...S_(-12, -6), flags: { bipolar: true } }; } }
+  ] });
+
+/* ============ 58-events-varios.js ============ */
+/* ============================================================
+   9c. Variedade: eventos que mudam a vida a cada partida
+   (idade, riqueza, país, traços) + momentos do narrador local
+   ============================================================ */
+
+/* ---------------- infância ---------------- */
+EV({ id: "achado-moedas", min: 4, max: 12, w: 4, icone: "🪙", titulo: "Brilho na calçada",
+  texto: "Moedas caídas no meio da rua. Uma delas parece velha e bonita demais para ser troco.",
+  opts: [
+    { t: "Pegar tudo e correr", i: "🏃", fx: () => { const v = ri(5, 60); addMoney(v); log(`🪙 Você recolheu ${money(v)} e gastou em ${pick(["balas", "um carrinho", "refrigerante com a turma"])} . A moeda bonita virou chaveiro.`, "money"); return S_(6); } },
+    { t: "Entregar na escola", i: "🏫", fx: () => { log("🪙 Você entregou o achado na secretaria. A diretora te chamou no alto-falante: 'cidadania de exemplo'. A escola inteira repetiu seu nome.", "good"); return { ...S_(8), karma: 8, flags: { heroiEscola: true } }; } },
+    { t: "Deixar lá e seguir", i: "🚶", fx: () => { log("🪙 Você pisou firme e seguiu. Semana depois, soube que alguém perdeu o dinheiro do almoço. Não foi você — mas também não foi ninguém.", "warn"); return S_(0); } }
+  ] });
+
+EV({ id: "vizinho-sabio", min: 6, max: 13, w: 4, icone: "🧓", titulo: "O vizinho do portão",
+  texto: "Seu vizinho antigo senta no portão todas as tardes e conta histórias de quando era novo. Desta vez ele te chamou para sentar junto.",
+  opts: [
+    { t: "Ouvir todas as histórias", i: "👂", fx: () => { const g = hasTrait("sonhador") ? 2 : 1; addStat("smarts", ri(3, 7) * g); log(`🧓 Você ouviu sobre ${pick(["a enchente que levou a ponte", "o time que jogava na rua", "a mulher que abriu a primeira padaria do bairro"])} . Aprendeu mais numa tarde do que em um ano de aula.`, "school"); return { ...S_(6, 0, 5) }; } },
+    { t: "Perguntar o segredo da vida dele", i: "❓", fx: () => { log(`🧓 Ele pensou um tempo e disse: "case com quem te deixa rir, trabalhe com quem te respeita e durma cedo". Você guardou aquelas palavras — para a vida toda.`, "love"); return { ...S_(8) }; } },
+    { t: "Prometeu voltar amanhã", i: "🔁", fx: () => { log("🧓 Você prometeu voltar. Voltou toda semana por um ano. O vizinho morreu velho e te deixou um binóculo — 'pra ver longe, menino'.", "good"); return { ...S_(10), flags: { amigoVizinho: true } }; } }
+  ] });
+
+EV({ id: "gatinho-sumido", min: 5, max: 14, w: 4, icone: "🐈", titulo: "Um borrão no muro",
+  texto: "Um gatinho magro te seguiu até em casa e não saiu mais. Mia alto toda vez que você abre a geladeira.",
+  opts: [
+    { t: "Adotar (esconde dos pais)", i: "🙀", fx: () => { log("🐈 O gato viveu debaixo da cama por três semanas até sua mãe descobrir e se apegar mais que você. Ganhou nome de gente chique: 'Barão'.", "love"); return { ...S_(12), flags: { temGato: true } }; } },
+    { t: "Levar para o abrigo", i: "🏠", fx: () => { log("🏠 Você gastou a mesada no abrigo e o gato foi adotado por uma família nova. A tarefa era boa — e a despedida doeu.", "good"); return { ...S_(6), karma: 10 }; } },
+    { t: "Ignorar e fechar a porta", i: "🚪", fx: () => { log("🚪 O miado durou três noites e parou. Você não esqueceu o som — e nunca explicou direito para ninguém.", "bad"); return { ...S_(-4), karma: -4 }; } }
+  ] });
+
+EV({ id: "feira-dos-pais", min: 8, max: 15, w: 3, cond: (s) => ["pobre", "classe-media"].includes(s.familia), icone: "🧺", titulo: "A feira de sábado",
+  texto: "Sua família monta banca na feira. Desta vez te deram uma caixa e disseram: 'vende, é teu'.",
+  opts: [
+    { t: "Vender com tudo que tem", i: "💪", chance: 0.6, attr: "smarts", dc: 45, drama: (ok) => ok ? "🧺 Você vendeu tudo antes do meio-dia e ganhou a própria comissão. Seu pai te pagou em moedas — e guardou o recibo como troféu." : "🧺 A feira foi morta e sobrou tudo na caixa. Você aprendeu que preço e hora fazem a venda.", fx: () => ({ money: ri(30, 200) * S.custos, ...S_(8, 0, 3) }), fail: () => ({ money: ri(10, 60) * S.custos, ...S_(2, 0, 2) }) },
+    { t: "Dividir a banca com a irmã", i: "🤝", fx: () => { log("🧺 Vocês revezaram a banca, riram dos clientes e dividiram o lucro em partes iguais. A irmã lembrou disso aos 40 anos.", "love"); return { ...S_(10), karma: 6 }; } }
+  ] });
+
+EV({ id: "intercambio-sonho", min: 12, max: 17, w: 3, cond: (s) => ["confortavel", "rica", "milionaria"].includes(s.familia), icone: "✈️", titulo: "A proposta que muda tudo",
+  texto: "A escola abriu intercâmbio e a família pode pagar. Um ano em outro país, estudando morando com uma família anfitriã.",
+  opts: [
+    { t: "Aceitar e ir", i: "🌍", fx: () => { log("✈️ O intercâmbio te abriu: outro idioma, outra comida, outra versão de você. Voltou com sotaque de ninguém e coração de mundo.", "good"); return { ...S_(20, 4, 12), money: -ri(20000, 90000), flags: { intercambio: true } }; } },
+    { t: "Recusar e ficar perto", i: "🏠", fx: () => { log("✈️ Você recusou. Um ano depois, um primo que foi contou que mudou a vida dele. Você ficou com a dúvida — e com a certeza de que escolha também é escolha.", "warn"); return { ...S_(-4), flags: { arrependidoIntercambio: true } }; } }
+  ] });
+
+/* ---------------- adolescência ---------------- */
+EV({ id: "gala-escola", min: 15, max: 18, w: 3, icone: "🎟️", titulo: "O convite da formatura antecipada",
+  texto: "A turma vai fazer uma festa de fim de ano e te convidaram para dividir a organização. Dress code: o que você tiver — e o que for.",
+  opts: [
+    { t: "Organizar com tudo", i: "🎉", fx: () => { log("🎉 A festa foi sucesso: música, foto compartilhada e a diretoria filmando. Você virou o nome que todo mundo citava.", "good"); return { ...S_(14), flags: { festaEpica: true } }; } },
+    { t: "Ir só para dançar", i: "💃", fx: () => { log("🎉 Você dançou até o pé doer e não organizou nada. A festa foi boa; a memória, melhor ainda.", "love"); return S_(10); } },
+    { t: "Faltar e estudar", i: "📚", fx: () => { const g = hasTrait("perfeccionista") ? 2 : 1; addStat("smarts", ri(3, 8) * g); log("📚 Você estudou enquanto a festa rolava. A prova veio e você lembrou da festa — e da nota, que valeu mais.", "school"); return { ...S_(0, 0, 6), flags: { notaBoa: true } }; } }
+  ] });
+
+EV({ id: "zoacao-revida", min: 12, max: 17, w: 4, icone: "😤", titulo: "A piada que voltará",
+  texto: "Um colega fez uma circense sobre você na frente da turma inteira. A sala esperou sua reação — todo mundo esperou.",
+  opts: [
+    { t: "Responder na mesma moeda", i: "🥊", chance: 0.45, attr: "happy", dc: 50, drama: (ok) => ok ? "🥊 Você devolveu uma resposta melhor que a dele e a sala riu dos dois. A zoação virou brincadeira — e a rivalidade, respeito." : "🥊 A resposta saiu pior que a zoação. Direção da sala, pais chamados, e você passou o resto do ano em advertência.", fx: () => ({ ...S_(6), flags: { rivalidade: true } }), fail: () => ({ ...S_(-10), flags: { advertencia: true } }) },
+    { t: "Ignorar com elegância", i: "🕶️", fx: () => { log("🕶️ Você olhou, deu de ombros e continuou. A zoação morreu sem plateia — e quem zoa sozinho vira piada da própria piada.", "good"); return { ...S_(8), flags: { naoSeDeixouLevar: true } }; } },
+    { t: "Conversar em particular", i: "🗣️", fx: () => { log("🗣️ Você chamou o colega no corredor e disse o quanto doeu. Ele pediu desculpas de verdade — e virou seu amigo por causa disso.", "love"); return { ...S_(10), karma: 8, flags: { amigoInesperado: true } }; } }
+  ] });
+
+EV({ id: "senha-escola", min: 13, max: 18, w: 3, icone: "💻", titulo: "A senha vazada",
+  texto: "Você descobriu a senha do sistema da escola por descuido da secretaria. Notas, faltas, tudo — inclusive as dos professores.",
+  opts: [
+    { t: "Espiar as notas dos outros", i: "👀", chance: 0.4, attr: "smarts", dc: 55, drama: (ok) => ok ? "💻 Você viu tudo e nunca foi pego. A culpa veio de madrugada, e você devolveu a senha no ano seguinte." : "💻 A secretaria cruzou logs e te chamou. Expulsão por dois dias e a senha lacrada com selo oficial.", fx: () => ({ ...S_(-6), flags: { espiao: true } }), fail: () => ({ ...S_(-12), flags: { expulsoDia: true } }) },
+    { t: "Entregar para a diretoria", i: "📋", fx: () => { log("📋 Você entregou a senha e apontou o buraco. A escola corrigiu o sistema e te deu um certificado de 'cidadania digital'. Ninguém sabe que foi você.", "good"); return { ...S_(8), karma: 10 }; } },
+    { t: "Usar para ajudar um amigo", i: "🤝", fx: () => { log("🤝 Você ajustou uma falta injusta do seu amigo. Ele nunca soube quem arrumou — e você carregou o segredo por anos.", "warn"); return { ...S_(4), karma: 4, flags: { ajudouAmigo: true } }; } }
+  ] });
+
+/* ---------------- vida adulta ---------------- */
+EV({ id: "voo-overbooking", min: 20, max: 75, w: 3, icone: "✈️", titulo: "Voluntário do voo",
+  texto: "A companhia superlotou o voo e ofereceu milhas + dinheiro para quem abre mão do assento e vai no próximo. O próximo é em seis horas.",
+  opts: [
+    { t: "Aceitar e viajar depois", i: "🎫", fx: () => { const v = ri(800, 4000) * S.custos; addMoney(v); log(`✈️ Você aceitou, ganhou ${money(v)} em milhas e chegou seis horas mais tarde — mas com história para o resto da vida.`, "money"); return { ...S_(4), money: 0 }; } },
+    { t: "Recusar e manter o assento", i: "💺", fx: () => { log("✈️ Você manteve o voo e a poltrona. Sem milhas, sem história — e sem reclamação de ninguém.", "warn"); return S_(2); } }
+  ] });
+
+EV({ id: "vizinho-famoso", min: 25, max: 70, w: 3, icone: "🌟", titulo: "O vizinho é... ele",
+  texto: "O vizinho novo é exatamente o ator/cantor que você assiste escondido. Ele te reconheceu primeiro — e te chamou pelo nome do personagem.",
+  opts: [
+    { t: "Pedir foto com jeitinho", i: "📸", fx: () => { log("🌟 A foto rendeu story dele: 'vizinho que me reconheceu antes de mim'. A internet amou. Você virou meme por uma semana boa.", "fame"); return { ...S_(10), fame: clamp(S.fame + ri(3, 10), 0, 100) }; } },
+    { t: "Fingir que não conhece", i: "🎭", fx: () => { log("🌟 Você fingiu não reconhecer. Ele riu: 'eu também finjo com meus vizinhos'. A vizinhança virou territory neutro — e boa.", "love"); return { ...S_(6), flags: { vizinhoSecreto: true } }; } }
+  ] });
+
+EV({ id: "divida-paga-desconhecido", min: 22, max: 55, w: 3, cond: (s) => s.emprestimo && s.money < 5000, icone: "🎁", titulo: "Alguém pagou sua dívida",
+  texto: "O banco informou: sua dívida foi quitada por um terceiro. Sem recado, sem nome. Só a sensação de que o mundo foi gentil uma vez.",
+  opts: [
+    { t: "Investigar quem foi", i: "🔎", fx: () => { log("🔎 Você investigou: um cliente antigo que você ajudou uma vez, anos atrás, sem cobrar nada. Ele soube e resolveu. A bondade tem memória longa.", "love"); return { ...S_(14), flags: { karmaVolta: true } }; } },
+    { t: "Aceitar o milagre em silêncio", i: "🙏", fx: () => { log("🙏 Você aceitou o milagre e prometeu-se: um dia, pagar a gentileza de alguém. A dívida é com a vida.", "good"); return { ...S_(10), karma: 8 }; } }
+  ] });
+
+EV({ id: "startup-do-amigo", min: 22, max: 42, w: 4, icone: "🚀", titulo: "A ideia do amigo",
+  texto: "Seu amigo abriu o notebook numa padaria: 'app que entrega comida caseira de bairro. Preciso de sócio. Você entra com grana e eu entro com as 3 da manhã'.",
+  opts: [
+    { t: "Entrar com dinheiro", i: "💼", chance: 0.35, attr: "smarts", dc: 55, drama: (ok) => ok ? "🚀 A startup decolou de vez: vocês saíram do zero e foram para o sete dígitos. Seu amigo te chamou de sócio de verdade." : "🚀 A startup morreu na pandemia silenciosa. Você perdeu dinheiro e ganhou uma história que nunca mais sai do bar.", fx: () => ({ money: ri(40000, 900000), ...S_(10, 0, 8) }), fail: () => ({ money: -ri(8000, 60000), ...S_(-8), flags: { quebrouAmigo: true } }) },
+    { t: "Ajudar sem entrar", i: "🤝", fx: () => { log("🤝 Você ajudou com conselhos e horas, sem entrar. A startup sobreviveu modesta — e ele te deve o primeiro almoço de cada mês.", "good"); return { ...S_(6), karma: 8 }; } },
+    { t: "'Não, obrigado. Padaria é sagrada'", i: "🥖", fx: () => { log("🥖 Você recusou e a padaria continuou sagrada. Amizade intacta, negócio não — e os dois sabem que foi a escolha certa.", "warn"); return { ...S_(2), flags: { padariaSalva: true } }; } }
+  ] });
+
+EV({ id: "cacador-de-tesouro", min: 35, max: 85, w: 3, icone: "🏖️", titulo: "Detector de metais",
+  texto: "Você comprou um detector de metais por impulso e foi pra praia. O primeiro bipe veio no terceiro metro de areia.",
+  opts: [
+    { t: "Cavar tudo que bipar", i: "⛏️", chance: 0.4, attr: "happy", dc: 50, drama: (ok) => ok ? "🏖️ Anel de ouro perdido nos anos 90: você devolveu à dona, que te deu metade. Metade de um achado é o melhor achado do ano." : "⛏️ Latas velhas, moedas furadas e um cinto quebrado. O detector encontrou sua ansiedade, não o tesouro.", fx: () => ({ money: ri(5000, 90000), ...S_(10) }), fail: () => ({ ...S_(-2), flags: { caixote: true } }) },
+    { t: "Parar e doar o achado", i: "🎁", fx: () => { log("🏖️ O que achou de valor, doou; o que não valia, devolveu à praia. Você virou a lenda do detector honesto do bairro.", "good"); return { ...S_(8), karma: 12 }; } }
+  ] });
+
+EV({ id: "reforma-escola", min: 38, max: 60, w: 3, cond: (s) => !!s.job, icone: "🎓", titulo: "A aula que faltou aos 15",
+  texto: "A noite abriu turma para adultos: terminou o ensino médio quem sempre quis. A vaga tem seu nome na lista de espera — ou pode ter o seu lugar.",
+  opts: [
+    { t: "Voltar a estudar de verdade", i: "📚", fx: () => { log("🎓 Você se formou aos 42 com diploma na mão e a turma mais jovem chamando você de 'professor'. Ninguém nunca te viu tão bem.", "school"); return { ...S_(16, 0, 10), flags: { diplomaNoite: true, eduMeio: true } }; } },
+    { t: "'Já passei dessa fase'", i: "🙅", fx: () => { log("🙅 Você deixou a vaga para outro. A lista fechou e a fase — se é que passou — ficou. Aprendeu que fase não tem idade.", "warn"); return { ...S_(-6), flags: { vagaPerdida: true } }; } }
+  ] });
+
+EV({ id: "heranca-distante", min: 30, max: 85, w: 3, icone: "📜", titulo: "A herança inesperada",
+  texto: "Um advogado encontrou seu nome num testamento: um parente distante, que você nunca conheceu, deixou bens — e uma carta pedindo que você visse o mundo com o que vier.",
+  opts: [
+    { t: "Aceitar e cumprir a carta", i: "🌍", fx: () => { const v = ri(30000, 500000) * S.custos; addMoney(v); log(`📜 Você recebeu ${money(v)} e cumpriu a carta: viajou, visitou lugares que o parente amou e sobrou para doar. A herança virou legado.`, "money"); return { ...S_(14), money: 0, flags: { cumpriuCarta: true } }; } },
+    { t: "Doar tudo para um instituto", i: "💝", fx: () => { log("📜 Você doou tudo. O instituto te chamou de 'o herdeiro que virou doador' e seu nome ficou numa placa — sem número, só gratidão.", "love"); return { ...S_(16), karma: 25, flags: { doouHeranca: true } }; } }
+  ] });
+
+EV({ id: "celebridade-local", min: 60, max: 95, w: 3, icone: "📰", titulo: "A fama de última hora",
+  texto: "Um vídeo seu tocando/costurando/cozinhando o que sempre fez por amor viralizou. A cidade inteira te reconhece na padaria.",
+  opts: [
+    { t: "Aproveitar e tocar mais", i: "🎶", fx: () => { log("📰 Você virou atração local: eventos, entrevistas e um convite para tocar na festa da cidade. A fama veio tarde — e veio boa.", "fame"); return { ...S_(16), fame: clamp(S.fame + ri(8, 20), 0, 100) }; } },
+    { t: "Gravar em casa e só", i: "🏠", fx: () => { log("📰 Você agradeceu, voltou para a sala de casa e continuou fazendo por amor. A fama passou; o ofício ficou.", "love"); return { ...S_(10), flags: { humildeFama: true } }; } }
+  ] });
+
+EV({ id: "lição-para-neto", min: 55, max: 95, w: 4, icone: "🧒", titulo: "A pergunta do neto",
+  texto: "Seu neto de 8 anos te perguntou sério: 'vovô/vovó, qual foi a maior coisa que você aprendeu na vida?'. A sala ficou em silêncio.",
+  opts: [
+    { t: "Contar a verdade inteira", i: "💛", fx: () => { log("💛 Você contou sobre perdas, sobre erros e sobre a pessoa que escolheu ser. A criança ouviu como quem recebe um mapa.", "love"); return { ...S_(14), flags: { legacaoFamilia: true } }; } },
+    { t: "Escrever num caderno para ele", i: "✍️", fx: () => { log("✍️ Você preencheu um caderno com conselhos, receitas e histórias para ler quando fizer 18. O caderno sobreviveu a você — e isso é imortalidade.", "good"); return { ...S_(12), flags: { cadernoLegado: true } }; } }
+  ] });
+
+/* ---------------- flavors de riqueza ---------------- */
+EV({ id: "fila-vip", min: 25, max: 90, w: 3, cond: (s) => ["rica", "milionaria"].includes(s.familia), icone: "🛎️", titulo: "Outra fila, outro mundo",
+  texto: "No restaurante, a família foi sentada na mesa do fundo sem esperar. Você reparou que a fila da porta existia — e que ninguém dela olhava para dentro.",
+  opts: [
+    { t: "Convidar alguém da fila", i: "🤝", fx: () => { log("🛎️ Você chamou um funcionário da casa e convidou para a mesa. Ele recusou com um sorriso: 'aqui já é festa'. A mesa rendeu risada diferente.", "love"); return { ...S_(8), karma: 8 }; } },
+    { t: "Só aproveitar a poltrona", i: "🛋️", fx: () => { log("🛎️ Você aproveitou a poltrona sem culpa. Nem todo privilégio precisa de culpa — alguns só precisam de gratidão.", "warn"); return S_(4); } }
+  ] });
+
+EV({ id: "vaquinha-do-bairro", min: 15, max: 80, w: 3, cond: (s) => s.familia === "pobre", icone: "🫶", titulo: "A vaquinha do bairro",
+  texto: "A vizinha teve o fogão queimado. O bairro inteiro fez vaquinha — R$5, R$10, arroz, um dia de trabalho. Ninguém ficou de fora.",
+  opts: [
+    { t: "Dar o que tem", i: "🪙", fx: () => { const v = Math.max(5, Math.round(S.money * 0.02)); addMoney(-v); log(`🫶 Você deu ${money(v)} e mais um dia de ajuda na obra do fogão novo. A vizinha nomeou o fogão de 'da vaquinha' — e o bairro de família.`, "love"); return { ...S_(10), karma: 12 }; } },
+    { t: "Doar trabalho em vez de dinheiro", i: "🔧", fx: () => { log("🫶 Sem dinheiro, você foi trabalhar na reconstrução: carregou, pintou, instalou. O fogão novo tem a sua marca de dedo — e a gratidão também.", "good"); return { ...S_(8), karma: 10 }; } },
+    { t: "Passar direto", i: "🚶", fx: () => { log("🫶 Você passou direto. O bairro não comentou — bairros assim não comentam. Mas você comentou consigo.", "bad"); return { ...S_(-6), karma: -8 }; } }
+  ] });
+
+/* ---------------- flavors de país ---------------- */
+EV({ id: "carnaval-rua", min: 10, max: 70, w: 5, cond: (s) => s.pais === "br", icone: "🎭", titulo: "A rua virou bloco",
+  texto: "Carnaval: o bairro inteiro saiu no ritmo. Confete, suor, tamborim e vizinhos que você só vê nesta semana do ano.",
+  opts: [
+    { t: "Entrar no bloco até cair", i: "🥁", fx: () => { log("🎭 Você dançou até a sola descolar e virou foto de três celulares diferentes. A semana seguinte foi de arrasto — e de orgulho.", "good"); return { ...S_(16, -4), flags: { reiCarnaval: true } }; } },
+    { t: "Assistir da cadeira com pipoca", i: "🍿", fx: () => { log("🎭 Você assistiu da calçada com pipoca e julgamento carinhoso. O bloco passou, a pipoca acabou, e a noite foi sua do jeito quieto.", "love"); return S_(6); } },
+    { t: "Brincar de mestre-sala", i: "👑", fx: () => { log("🎭 Você se inscreveu como mestre-sala do bloco das crianças e desfilou com a faixa na cabeça. O bairro te carregou no ombro.", "fame"); return { ...S_(18), fame: clamp(S.fame + ri(2, 6), 0, 100), flags: { mestreSala: true } }; } }
+  ] });
+
+EV({ id: "sushi-estreia", min: 15, max: 80, w: 4, cond: (s) => s.pais === "jp", icone: "🍣", titulo: "O rodízio novo da cidade",
+  texto: "Abriu o primeiro rodízio de verdade da sua cidade. A fila dobrava o quarteirão e meio bairro te chamava de 'ousado'.",
+  opts: [
+    { t: "Entrar na fila e ir com tudo", i: "🥢", fx: () => { log("🍣 Você comeu com técnica e respeito — atum, salmão, e o tamago que divide opiniões. Virou guia informal do rodízio para todo visitante.", "good"); return { ...S_(10), flags: { guiaSushi: true } }; } },
+    { t: "Pedir só o básico", i: "🍙", fx: () => { log("🍙 Você pediu onigiri e missô e saiu satisfeito. Nem todo ousado precisa de vinte pratos — alguns só de um.", "love"); return S_(4); } }
+  ] });
+
+EV({ id: "stadion-alemanha", min: 18, max: 75, w: 4, cond: (s) => s.pais === "de", icone: "⚽", titulo: "O estádio a pé",
+  texto: "Domingo: o estádio lota e a cidade inteira vai a pé, com cerveja no copo plástico e cachorros de pelúcia. Seu time precisa de você na arquibancada.",
+  opts: [
+    { t: "Ir com a turma de sempre", i: "🍺", fx: () => { log("⚽ Você cantou com a curva, chutou a rede com o pé e perdeu a voz no hino. O time ganhou; você ficou rouco por dois dias.", "good"); return { ...S_(14, -2), flags: { torcidaFixa: true } }; } },
+    { t: "Ver de casa no telão do bar", i: "📺", fx: () => { log("⚽ Você viu no bar com metade da cidade e pagou a rodada de quem ergueu o copo. O gol saiu no fim e a mesa veio abaixo.", "love"); return S_(8); } }
+  ] });
+
+EV({ id: "fiado-do-comercio", min: 20, max: 80, w: 3, cond: (s) => s.pais === "br" || s.pais === "mx", icone: "📒", titulo: "O caderninho do fiado",
+  texto: "A mercearia do esquina anota suas compras num caderninho. 'Quando der', você diz — e o caderninho cresce junto com a sua vida.",
+  opts: [
+    { t: "Pagar tudo de uma vez", i: "💵", fx: () => { log("📒 Você pagou o caderninho inteiro numa sexta-feira e pediu um caderno novo em folha. O dono disse: 'você é dos raros'. E era.", "good"); return { ...S_(8), karma: 10, flags: { fiadoPago: true } }; } },
+    { t: "Continuar rolando para frente", i: "🔄", fx: () => { log("📒 O caderninho rolou mais um mês. A relação é de confiança — e a confiança também é uma moeda, só que mais lenta.", "warn"); return S_(2); } }
+  ] });
+
+/* ---------------- flavors de traços ---------------- */
+EV({ id: "desafio-sonhador", min: 16, max: 70, w: 3, cond: (s) => s.tracos.includes("sonhador"), icone: "🌙", titulo: "O plano que só existe na sua cabeça",
+  texto: "Você passou a noite construindo um plano inteiro: cidade nova, ofício novo, vida nova. De manhã, o plano ainda está lá — e a pergunta também.",
+  opts: [
+    { t: "Executar um passo hoje", i: "👣", fx: () => { log("🌙 Você executou o primeiro passo: uma pesquisa, uma ligação, uma matrícula. O sonho deixou de ser pesadelo de acordado e virou lista.", "good"); return { ...S_(10, 0, 4), flags: { sonhadorAgiu: true } }; } },
+    { t: "Deixar o plano te consumir", i: "🕳️", fx: () => { log("🌙 O plano ocupou a cabeça inteira e nada foi feito. Sonhador sem ação é artista sem galeria.", "bad"); return { ...S_(-8), flags: { sonhoPreso: true } }; } }
+  ] });
+
+EV({ id: "competitivo-jogo", min: 10, max: 80, w: 3, cond: (s) => s.tracos.includes("competitivo"), icone: "🏆", titulo: "O jogo que virou guerra",
+  texto: "Era só um jogo de tabuleiro entre amigos. Três horas depois, ninguém fala sobre dinheiro — mas todos falam sobre você.",
+  opts: [
+    { t: "Ganhar com elegância", i: "🤵", fx: () => { log("🏆 Você ganhou e ainda pagou a rodada. 'Perdedores elegantes são raros', disse o amigo — e o jogo voltou a ser jogo.", "good"); return { ...S_(8), flags: { eleganteVitoria: true } }; } },
+    { t: "Ganar custando a amizade", i: "😈", fx: () => { log("🏆 Você ganhou tudo e ninguém chamou para jogar de novo. A vitória ficou solitária — e ela pesa mais que a derrota.", "bad"); return { ...S_(-6), flags: { amigoPerdido: true } }; } }
+  ] });
+
+/* ============================================================
+   Momentos do narrador local (offline) — usados quando a IA
+   não está configurada ou falha. Cada um é um mini-evento.
+   ============================================================ */
+DATA.momentosLocais = [
+  { icone: "🌌", titulo: "A noite das estrelas", texto: "Você saiu de casa só para ver o céu. Desta vez ele estava limpo — e imenso. Uma estrela cadente passou rápido demais para você pedir algo.", opts: [ { t: "Pedir algo em silêncio", i: "✨", fx: () => { log("✨ Você pediu. Não sabe o quê — só sentiu que pedir já era o pedido. A noite te devolveu calma.", "love"); return { stats: { happy: 8 } }; } }, { t: "Fotografar e mandar para quem importa", i: "📸", fx: () => { log("📸 Você mandou a foto sem legenda. A resposta chegou em dois minutos: 'lembra quando a gente ria junto?'. Lembra.", "love"); return { stats: { happy: 6 } }; } } ] },
+  { icone: "✉️", titulo: "A carta sem remetente", texto: "No seu correio: uma carta bonita, sem carimbo de volta e sem assinatura. Diz apenas que você merece tudo de bom que está por vir.", opts: [ { t: "Acreditar na carta", i: "💌", fx: () => { log("💌 Você guardou a carta na gaveta dos importantes. A partir daquele dia, os dias pareceram menos pesados.", "good"); return { stats: { happy: 7 } }; } }, { t: "Responder escrevendo outra", i: "✍️", fx: () => { log("✍️ Você escreveu a sua própria carta e leu em voz alta na sala. A sala ficou em silêncio — do tipo bom.", "love"); return { stats: { happy: 5, smarts: 3 } }; } } ] },
+  { icone: "📦", titulo: "A caixa do sótão", texto: "Você abriu uma caixa de infância: brinquedos quebrados, fotos desbotadas, um cheiro que não existe mais em lugar nenhum.", opts: [ { t: "Reviver tudo sozinho", i: "🕰️", fx: () => { log("📦 Você se sentou no chão e viveu cada objeto por dez minutos. Levou uma tarde inteira e voltou com a infância inteira de volta.", "love"); return { stats: { happy: 9 } }; } }, { t: "Chamar a família", i: "👨‍👩‍👧", fx: () => { log("📦 A família veio, brigou sobre quem era quem e riu até doer. A caixa virou evento — e evento virou memória.", "love"); return { stats: { happy: 12 } }; } } ] },
+  { icone: "🎵", titulo: "A música do elevador", texto: "Tocou aquela música — a que toca sem você pedir permissão — e seus pés decidiram antes da sua cabeça.", opts: [ { t: "Dançar no meio da rua", i: "💃", fx: () => { log("🎵 Você dançou no meio da calçada. Um turista filmou. O vídeo tem 3 views — e uma delas é sua.", "good"); return { stats: { happy: 8 } }; } }, { t: "Deixar tocar e seguir", i: "🚶", fx: () => { log("🎵 Você sorriu por dentro e seguiu o passo. Algumas festas a gente só faz de dentro.", "love"); return { stats: { happy: 4 } }; } } ] },
+  { icone: "🐕", titulo: "O cachorro da vizinha", texto: "O cachorro da vizinha fugiu do portão e escolheu você. Ele sentou na sua frente, abanando o rabo como se soubesse alguma coisa.", opts: [ { t: "Levar de volta e ficar", i: "🏡", fx: () => { log("🐕 Você levou o cachorro de volta e a vizinha te agradeceu com pão na chapa. A amizade do portão cresceu.", "love"); return { stats: { happy: 8 } }; } }, { t: "Adotar (com autorização)", i: "🐾", fx: () => { log("🐾 Com autorização, o cachorro ficou. Ganhou nome de gente séria e virou chefe da casa.", "love"); return { stats: { happy: 14 }, flags: { adotouCachorro: true } }; } } ] },
+  { icone: "🌧️", titulo: "A chuva que prendeu você", texto: "A chuva caiu do nada e te prendeu num ponto de ônibus desconhecido. Uma senhora ao seu lado ofereceu guarda-chuva e opinião.", opts: [ { t: "Conversar com a senhora", i: "☂️", fx: () => { log("🌧️ A senhora contou a vida inteira — e a sua, sem você contar. Chuva prende em lugar bom.", "love"); return { stats: { happy: 6, smarts: 4 } }; } }, { t: "Agradecer e seguir molhado", i: "🚶", fx: () => { log("🌧️ Você agradeceu e correu na chuva. Chegou em casa encharcado e estranhamente feliz.", "good"); return { stats: { happy: 5, health: -2 } }; } } ] },
+  { icone: "🪞", titulo: "O espelho da manhã", texto: "Você se olhou no espelho da manhã e, por um segundo, gostou do que viu. O segundo virou cinco. Os cinco viraram um pensamento: 'cuidar de mim funciona'.", opts: [ { t: "Transformar em rotina", i: "🌅", fx: () => { log("🪞 Você transformou o olhar em rotina: água, sol e um pouco de silêncio. A rotina te devolveu em dobro.", "good"); return { stats: { health: 5, happy: 6 } }; } }, { t: "Só aproveitar o momento", i: "😌", fx: () => { log("🪞 Você aproveitou os cinco segundos sem prometer nada a eles. Alguns milagres são curtos — e valem.", "love"); return { stats: { happy: 4 } }; } } ] },
+  { icone: "🎂", titulo: "O bolo esquecido", texto: "Alguém esqueceu seu aniversário e mandou bolo mesmo assim — sem vela, sem mensagem certa, só um bolo e 'feliz, feliz'.", opts: [ { t: "Perdoar com bolo", i: "🍰", fx: () => { log("🎂 Você comeu o bolo e perdoou. Aniversário é dia; gente é gente. O bolo estava bom.", "love"); return { stats: { happy: 6 } }; } }, { t: "Fazer sua própria festa", i: "🥳", fx: () => { log("🎂 Você fez sua própria festa: bolinho de vela, música alta e a turma que apareceu. Ninguém precisa lembrar a data — basta estar aqui.", "good"); return { stats: { happy: 10 } }; } } ] },
+  { icone: "📚", titulo: "O livro perdido", texto: "Você reencontrou um livro que perdeu há anos. Dentro, um bilhete que você mesmo escreveu e esqueceu.", opts: [ { t: "Reler o bilhete", i: "🔖", fx: () => { log("📚 O bilhete dizia o que você queria ser. Você releu, guardou no bolso e seguiu tentando ser.", "love"); return { stats: { happy: 6, smarts: 4 } }; } }, { t: "Reler o livro inteiro", i: "📖", fx: () => { log("📚 Você releu o livro e descobriu que ele não mudou — você é outro leitor. Isso é a melhor surpresa que um livro dá.", "school"); return { stats: { smarts: 8, happy: 4 } }; } } ] },
+  { icone: "🚪", titulo: "A porta nova", texto: "Você passou anos pensando em trocar de casa, de cidade, de vida. Desta vez a porta apareceu: um lugar simples, barato e com janela para o sol da manhã.", opts: [ { t: "Visitar o lugar", i: "🔑", fx: () => { log("🚪 Você visitou, andou no quarteirão e imaginou a rotina nova. A rotina imaginada parecia leve — e leve testada é metade do caminho.", "good"); return { stats: { happy: 7 } }; } }, { t: "Deixar para depois", i: "⏳", fx: () => { log("🚪 Você deixou para depois. O 'depois' é um país distante — mas a porta continua de pé, esperando você decidir.", "warn"); return { stats: { happy: -2 } }; } } ] }
+];
+
 /* ============ 60-screens.js ============ */
 /* ============================================================
    18. Telas: menu, criação, morte, faixas, registro
@@ -3342,32 +4050,46 @@ UI.title = function () {
   });
   const f = document.createElement("div");
   f.className = "hint"; f.style.marginTop = "18px";
-  f.innerHTML = "Sem doenças, sem magia, sem segunda chance: só as escolhas e o tempo. Seu progresso é salvo automaticamente neste navegador (Android ou computador).";
+  f.innerHTML = "<b>🔞 Conteúdo para maiores de 18:</b> drogas, bebida, saúde mental (depressão, ansiedade, dependência) e identidade são tratados com realismo e responsabilidade — sem doença física e sem detalhar métodos de suicídio. O resto é sua vida: escolhas, consequências e tempo. Seu progresso é salvo automaticamente neste navegador (Android ou computador).";
   body.appendChild(f);
 };
+
+const APARENCIA_OPCOES = [
+  { k: "sorteada", nome: "Sorteada", icone: "🎲", desc: "De 15 a 95 — como na vida real, dá de tudo" },
+  { k: "comum", nome: "Comum", icone: "🙂", desc: "35 a 65: ninguém te olha duas vezes na rua" },
+  { k: "alta", nome: "Alta", icone: "😍", desc: "65 a 85: abre portas e chama olhares" },
+  { k: "deslumbrante", nome: "Deslumbrante", icone: "🤩", desc: "82 a 97: fama rende mais — e inveja também" }
+];
+const FERTILIDADE_OPCOES = [
+  { k: "aleatoria", nome: "Aleatória", icone: "🎲", desc: "Sorteada entre baixa e alta" },
+  { k: "baixa", nome: "Baixa", icone: "🌱", desc: "Menos chance de filhos; adoção entra em cena" },
+  { k: "alta", nome: "Alta", icone: "🌳", desc: "Mais chance de engravidar; gestação cobra saúde" }
+];
 
 UI.createPicker = function (tipo, cfg, aplicar) {
   const ov = this.els.overlay;
   const familias = DATA.familias.slice().sort((a, b) => a.riqueza - b.riqueza);
-  const dados = tipo === "pais" ? DATA.paises : familias;
-  const selecionado = tipo === "pais" ? cfg.pais : cfg.familia;
-  const titulo = tipo === "pais" ? "🌍 Escolha o país" : "💰 Escolha a riqueza da família";
+  const listas = {
+    pais: { dados: DATA.paises, titulo: "🌍 Escolha o país", sel: cfg.pais, ic: i => i.bandeira, desc: () => "Toque para nascer neste país" },
+    familia: { dados: familias, titulo: "💰 Escolha a riqueza da família", sel: cfg.familia, ic: i => i.estrelas, desc: i => i.desc },
+    aparencia: { dados: APARENCIA_OPCOES, titulo: "✨ Beleza ao nascer", sel: cfg.aparencia || "sorteada", ic: i => i.icone, desc: i => i.desc },
+    fertilidade: { dados: FERTILIDADE_OPCOES, titulo: "🌿 Fertilidade", sel: cfg.fertilidade || "aleatoria", ic: i => i.icone, desc: i => i.desc }
+  };
+  const L = listas[tipo] || listas.pais;
   const fechar = () => { ov.classList.remove("on"); ov.innerHTML = ""; };
 
   ov.classList.add("on");
   ov.innerHTML = `<div class="picker"><div class="picker-sheet">
-      <div class="picker-head"><h3>${titulo}</h3><button class="iconbtn" id="pkClose">✕</button></div>
+      <div class="picker-head"><h3>${L.titulo}</h3><button class="iconbtn" id="pkClose">✕</button></div>
       <div class="picker-list" id="pkList"></div>
     </div></div>`;
 
   const lista = $("#pkList", ov);
-  dados.forEach(item => {
+  L.dados.forEach(item => {
     const b = document.createElement("button");
-    b.className = "opt" + (item.k === selecionado ? " selected" : "");
-    const icone = tipo === "pais" ? item.bandeira : item.estrelas;
-    const desc = tipo === "pais" ? "Toque para nascer neste país" : item.desc;
-    b.innerHTML = `<span class="oi">${icone}</span><span class="ot">${item.nome}<small>${desc}</small></span>` +
-      (item.k === selecionado ? '<span class="or ok">✓</span>' : "");
+    b.className = "opt" + (item.k === L.sel ? " selected" : "");
+    b.innerHTML = `<span class="oi">${L.ic(item)}</span><span class="ot">${item.nome}<small>${L.desc(item)}</small></span>` +
+      (item.k === L.sel ? '<span class="or ok">✓</span>' : "");
     b.addEventListener("click", () => { fechar(); aplicar(item.k); });
     lista.appendChild(b);
   });
@@ -3378,7 +4100,9 @@ UI.create = function () {
   const roll = () => ({
     pais: pick(DATA.paises).k,
     genero: chance(0.5) ? "m" : "f",
-    familia: weightedFamilia().k
+    familia: weightedFamilia().k,
+    aparencia: "sorteada",
+    fertilidade: "aleatoria"
   });
   let cfg = roll();
   const tracosSorteados = () => some(DATA.traits, 3);
@@ -3416,7 +4140,19 @@ UI.create = function () {
         <span class="ot">${fam.nome}<small>Toque para abrir a lista de riqueza</small></span>
         <span class="oc">›</span>
       </button>
-      <div class="sec">Traços de personalidade <small style="text-transform:none;letter-spacing:0;font-weight:500">(escolha até 2)</small></div>
+      <div class="sec">Beleza ao nascer</div>
+      <button class="pickbtn" id="btnAparencia">
+        <span class="oi">${(APARENCIA_OPCOES.find(o => o.k === cfg.aparencia) || APARENCIA_OPCOES[0]).icone}</span>
+        <span class="ot">${(APARENCIA_OPCOES.find(o => o.k === cfg.aparencia) || APARENCIA_OPCOES[0]).nome}<small>Beleza muda encontros, fama e a forma como o mundo te trata</small></span>
+        <span class="oc">›</span>
+      </button>
+      <div class="sec">Fertilidade</div>
+      <button class="pickbtn" id="btnFertilidade">
+        <span class="oi">${(FERTILIDADE_OPCOES.find(o => o.k === cfg.fertilidade) || FERTILIDADE_OPCOES[0]).icone}</span>
+        <span class="ot">${(FERTILIDADE_OPCOES.find(o => o.k === cfg.fertilidade) || FERTILIDADE_OPCOES[0]).nome}<small>Decide a chance de ter filhos — ou o caminho da adoção</small></span>
+        <span class="oc">›</span>
+      </button>
+      <div class="sec">Traços de personalidade <small style="text-transform:none;letter-spacing:0;font-weight:500">(escolha até 3)</small></div>
       <div id="trRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
       <div class="btnrow mt20"><button class="btn" id="reroll">🎲 Sortear tudo</button>
         <button class="btn primary" style="flex:1" id="nascer">Nascer</button></div>`;
@@ -3430,6 +4166,14 @@ UI.create = function () {
       cfg.familia = k;
       build();
     }));
+    $("#btnAparencia", body).addEventListener("click", () => this.createPicker("aparencia", cfg, k => {
+      cfg.aparencia = k;
+      build();
+    }));
+    $("#btnFertilidade", body).addEventListener("click", () => this.createPicker("fertilidade", cfg, k => {
+      cfg.fertilidade = k;
+      build();
+    }));
     const tr = $("#trRow", body);
     tracos.forEach(t => {
       const b = document.createElement("button");
@@ -3440,8 +4184,8 @@ UI.create = function () {
       b.addEventListener("click", () => {
         cfg.sel = cfg.sel || [];
         if (cfg.sel.includes(t.k)) cfg.sel = cfg.sel.filter(x => x !== t.k);
-        else if (cfg.sel.length < 2) cfg.sel.push(t.k);
-        else UI.toast("Máximo de 2 traços.");
+        else if (cfg.sel.length < 3) cfg.sel.push(t.k);
+        else UI.toast("Máximo de 3 traços.");
         build();
       });
       tr.appendChild(b);
@@ -3454,7 +4198,7 @@ UI.create = function () {
       const lista = (cfg.sel && cfg.sel.length ? cfg.sel : tracos.slice(0, 1).map(t => t.k));
       const p = DATA.paises.find(x => x.k === cfg.pais);
       this.hideScreen();
-      newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista });
+      newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista, aparencia: cfg.aparencia, fertilidade: cfg.fertilidade });
       this.openTab = this.startTab(); this.sheet(this.openTab);
       this.tip("Clique em \"Envelhecer\" para passar um ano. Cada ano traz eventos e escolhas.");
     });
@@ -3578,7 +4322,7 @@ UI.vidas = function () {
   LEG.lives.forEach(v => {
     const d = document.createElement("div");
     d.className = "ribbon";
-    d.innerHTML = `<span class="re">${{ velhice: "🕊️", vigor: "🫥", acidente: "💥", crime: "⛓️", abandono: "🚪" }[v.causa] || "⚰️"}</span>
+    d.innerHTML = `<span class="re">${{ velhice: "🕊️", vigor: "🫥", acidente: "💥", crime: "⛓️", abandono: "🚪", crise: "🌑" }[v.causa] || "⚰️"}</span>
       <span><b>${esc(v.nome)}</b><small>${v.idade} anos · ${money(v.patrimonio)} · ${v.job || "sem carreira fixa"} · ${esc(v.pais)}${v.causa === "abandono" ? " · vida abandonada" : ""}</small></span>`;
     box.appendChild(d);
   });
@@ -3601,7 +4345,12 @@ UI.comoJogar = function () {
     ["❤️ Relacionamentos", "Cada pessoa tem uma barra de proximidade. Quem não recebe atenção esfria, some ou vai embora."],
     ["🏠 Dinheiro", "Imóveis valorizam, veículos derretem. Empréstimo cobra todo ano e credor leva o que você tem."],
     ["🕶️ Consequências", "Crime, dívida, traição e honestidade voltam depois em eventos. O jogo lembra do que você fez."],
-    ["💀 Fim", "Sem doenças: quem cai é a Saúde, a idade e os riscos que você escolheu. No fim vem o resumo e as faixas."],
+    ["👶 Dinheiro dos pais", "A partir dos 6 anos você pode pedir dinheiro aos pais — o valor depende da sua idade e da riqueza da família. Menores de 18 também podem pedir para eles pagarem aulas e cursos."],
+    ["🚨 Roubar por idade", "Travessuras leves a partir dos 10 anos, golpes de adolescente aos 14 e crime de verdade só depois dos 18. Ser pego criança chama os pais; menor leva medida socioeducativa."],
+    ["🧠 Mente e corpo", "Depressão, ansiedade, dependência química e identidade têm eventos próprios — com tratamento, recaída e ajuda de verdade (no mundo real, CVV 188). Doenças físicas não existem neste jogo."],
+    ["🌈 Quem você é", "Sexualidade e identidade de gênero podem ser descobertas e vividas no jogo, com reações da sua família. Nada disso muda quem você é — só como o mundo responde."],
+    ["🤖 Narrador", "O jogo tem momentos narrados offline. Em Outros → Narrador você pode configurar sua própria chave de IA (fica só no seu aparelho) para momentos extras escritos por ela."],
+    ["💀 Fim", "Quem cai é a Saúde, a idade, os riscos e as crises que você escolheu — nunca doença física. No fim vem o resumo e as faixas."],
     ["💾 Salvamento", "Tudo fica no armazenamento do navegador. Você pode fechar e voltar depois."]
   ];
   const body = this.show("");

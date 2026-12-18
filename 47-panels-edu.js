@@ -21,6 +21,61 @@ PANELS.edu = function () {
   itens.push({ sec: "📚 Onde você está" });
   itens.push({ i: "🎓", t: rot, s: `Notas: ${Math.round(e.notas)}/100 · ${e.reprovou ? e.reprovou + " reprovação(ões)" : "sem reprovações"}`, r: e.curso ? `${e.anosFeitos}/${anosCurso} anos` : "", disabled: true });
 
+  /* --------- a escolinha: o que você faz e o que acontece --------- */
+  if (e.etapa === "pre" && S.idade >= 2) {
+    const p = DATA.paises.find(x => x.k === S.pais) || DATA.paises[0];
+    const prof = S.flags.profEscolinha || "sua professora";
+    const nomeCrianca = () => pick((chance(0.5) ? p.f : p.m) || p.m);
+    itens.push({ sec: "🧸 Na escolinha" });
+    itens.push({ hint: `A <b>${esc(prof)}</b> comanda a turma enquanto você aprende a ser do mundo. Cada escolha acontece <b>uma vez por ano</b>.` });
+    const escolha = (k, icone, t, s, fx) => itens.push({ i: icone, t, s, r: "1x/ano", disabled: !!ago(k), on: () => { spend(k); fx(); UI.refresh(); UI.renderAll(); persist(); } });
+
+    escolha("esc-amigos", "🧒", "Puxar assunto na roda", "Pode virar amizade para a vida", () => {
+      if (chance(0.72 + (hasTrait("carisma") ? 0.1 : 0) - (hasTrait("timido") ? 0.2 : 0))) {
+        const s = chance(0.5) ? "mulher" : "homem";
+        const c = mk("amigo", "Amigo(a)", nomeCrianca() + " " + pick(p.sob), S.idade + ri(-1, 1), 55 + ri(0, 30), s);
+        S.rels.push(c);
+        log(`🧸 Você dividiu ${pick(["o bloco de encaixar", "a casinha de plástico", "o suco de uva", "seu cobertor da soneca"])} com <b>${esc(c.nome.split(" ")[0])}</b> na escolinha. Virou amigo(a) para a vida — as mães já se conhecem.`, "love");
+        addStat("happy", 6);
+      } else {
+        log(`🧸 Você tentou puxar assunto na roda, mas ${pick(["chorou na hora errada", "ficou mudo(a) de vergonha", "saiu correndo atrás de um cachorro"])} e ${esc(nomeCrianca())} nem notou. A ${esc(prof)} animou a turma para recomeçar.`, "warn");
+        addStat("happy", -2);
+      }
+    });
+    escolha("esc-cantar", "🎵", "Cantar na apresentação", "+Felicidade, +Inteligência", () => {
+      addStat("happy", ri(4, 8)); addStat("smarts", ri(1, 3));
+      log(`🎵 Você cantou ${pick(["a música da mãozinha", "o parabéns adaptado", "uma moda de roda"])} na apresentação da escolinha e não esqueceu a letra nenhuma. A ${esc(prof)} ${pick(["cantou junto", "gravou e mandou para os pais", "disse que você tem ouvido absoluto"])}.`, "good");
+    });
+    escolha("esc-desenhar", "🖍️", "Desenhar sem parar", "+Inteligência, a arte aparece", () => {
+      S.flags.art = (S.flags.art || 0) + 1;
+      addStat("smarts", ri(2, 5)); addStat("happy", ri(2, 5));
+      log(`🖍️ Você preencheu ${ri(3, 9)} folhas desenhando ${pick(["casas com pés", "dinossauros de três olhos", "famílias feitas de borracha", "carrinhos que voam"])} . A ${esc(prof)} prendeu tudo na parede da sala e seu desenho virou cartaz da feira.`, "school");
+    });
+    escolha("esc-dividir", "🧩", "Dividir os brinquedos", "+Karma, a turma te adora", () => {
+      S.karma = clamp(S.karma + 6, 0, 100); addStat("happy", ri(3, 6));
+      log(`🧩 Você emprestou ${pick(["o caminhãozinho", "a palete de colorir", "seu lanche da semana"])} sem chorar. A ${esc(prof)} te chamou de ${pick(["o mais confiável da sala", "exemplo na roda do lanche", "monitor de brinquedo"])}.`, "good");
+    });
+    escolha("esc-morder", "😬", "Morder quem pegou seu brinquedo", "Impulso puro — a professora chama os pais", () => {
+      if (chance(0.7)) {
+        log(`😬 Você mordeu o colega que pegou seu dinossauro sem pedir. A ${esc(prof)} ligou para casa na hora do almoço: seus pais chegaram em pânico, pediram desculpas na porta e a lição do ano foi dura.`, "bad");
+        S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 8, 0, 100); });
+        S.karma = clamp(S.karma - 5, 0, 100); addStat("happy", -5);
+      } else {
+        log(`😬 Você mordeu — mas a vítima riu, a ${esc(prof)} deu risada e a história virou a piada da ceia de Natal da família inteira.`, "warn");
+        addStat("happy", 3);
+      }
+    });
+    escolha("esc-soneca", "😴", "Dormir a soneca inteira", "+Saúde, cresce parado", () => {
+      addStat("health", ri(2, 5));
+      log(`😴 Você virou o sonâmbola da turma: dormia a soneca inteira e acordava de bom humor. A ${esc(prof)} dizia que aquilo era "disciplina mesmo" e te punha para arrumar os brinquedos depois.`, "good");
+    });
+    escolha("esc-historia", "📖", "Inventar histórias para a roda", "+Inteligência, +presença", () => {
+      const g = hasTrait("carisma") ? 2 : 1;
+      addStat("smarts", ri(2, 5) * g); addStat("happy", ri(2, 6));
+      log(`📖 Você inventou a história de ${pick(["um crocodilo que cobrava pedágio em fruta", "uma lua feita de queijinho", "um trem que só parava em estação de sorvete", "uma menina que costurava nuvens"])} e a roda inteira pediu "outra vez". ${esc(nomeCrianca())} pediu para você contar de novo em casa.`, "school");
+    });
+  }
+
   if (["pre", "fund", "medio", "fac", "tec", "pos"].includes(e.etapa)) {
     itens.push({ sec: "📖 Rotina de estudo" });
     itens.push({ i: "📖", t: "Estudar mais", s: "+Inteligência, +notas, -Felicidade", r: "1x/ano", disabled: !!ago("study"), on: studyHarder });

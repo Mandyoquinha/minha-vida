@@ -16,6 +16,16 @@ function newLife(opts) {
   const baseYear = 1990 + ri(0, 26);
   const nome = opts.nome || makeName(p, gender);
 
+  /* aparência e fertilidade escolhidas na criação mudam a vida inteira */
+  const looksPorEscolha = {
+    "comum": () => ri(35, 65),
+    "alta": () => ri(65, 85),
+    "deslumbrante": () => ri(82, 97)
+  };
+  const looksFn = looksPorEscolha[opts.aparencia] || (() => ri(15, 95));
+  const fertPorEscolha = { "baixa": 0.55, "alta": 1.3 };
+  const fertilidade = fertPorEscolha[opts.fertilidade] || rf(0.75, 1.25);
+
   S = {
     phase: "alive",
     nome, genero: gender, apelido: nome.split(" ")[0],
@@ -26,9 +36,11 @@ function newLife(opts) {
       happy: ri(45, 95),
       health: ri(55, 98),
       smarts: clamp(ri(20, 80) + (fam.riqueza > 1 ? 5 : 0), 1, 99),
-      looks: ri(15, 95)
+      looks: looksFn()
     },
     familia: fam.k, familiaNome: fam.nome, ger: fam.ger,
+    fertilidade: Math.round(fertilidade * 100) / 100,
+    sexualidade: "hetero",
     money: Math.round(ri(0, 600) * fam.riqueza * p.riqueza),
     fame: 0, karma: 50,
     tracos: [],
@@ -45,6 +57,7 @@ function newLife(opts) {
     desafio: null, prisao: null, fugitivo: false, registro: false,
     semente: seed
   };
+  S.flags.profEscolinha = pick(p.f || p.m);
 
   // família
   const sob = S.nome.split(" ")[1] || "";
@@ -280,7 +293,8 @@ function dinheiroTick() {
   }
 
   if (S.idade < 14) {
-    if (chance(0.6)) { const g = Math.round(ri(50, 420) * c); addMoney(g); log(`🎁 <b>${money(g)}</b> entre presentes de aniversário e mesada dos tios.`, "money"); }
+    const fam = DATA.familias.find(f => f.k === S.familia) || { riqueza: 0.4 };
+    if (chance(0.6)) { const g = Math.round(ri(50, 420) * c * (0.35 + Math.min(fam.riqueza, 8) * 0.45)); addMoney(g); log(`🎁 <b>${money(g)}</b> entre presentes de aniversário e mesada dos tios.`, "money"); }
   }
   if (entrada || saida) {
     addMoney(entrada - saida);
@@ -339,6 +353,7 @@ function die(causa, detalhe) {
   annualBusy = false;
   let texto, icone;
   if (causa === "velhice") { icone = "🕊️"; texto = `Morreu de <b>velhice</b>, dormindo, aos ${S.idade} anos.`; }
+  else if (causa === "crise") { icone = "🌑"; texto = detalhe || `Você não resistiu àquela noite. Fim aos ${S.idade} anos.`; }
   else if (causa === "vigor") { icone = "🫥"; texto = detalhe || `O corpo chegou ao limite. Fim aos ${S.idade} anos.`; }
   else if (causa === "acidente") { icone = "💥"; texto = detalhe || `Um acidente acabou com tudo aos ${S.idade} anos.`; }
   else if (causa === "crime") { icone = "⛓️"; texto = detalhe || `A vida que você escolheu cobrou a conta aos ${S.idade} anos.`; }

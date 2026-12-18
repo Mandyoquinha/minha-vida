@@ -8,6 +8,19 @@ function nomeCurso(k) { const c = DATA.edu.cursos.concat(DATA.edu.tecnicos, DATA
 function escolaTick() {
   const e = S.edu, a = S.idade;
 
+  if (e.etapa === "pre" && a >= 3) {
+    /* a escolinha deixa marcas: um resumo por ano, com nome de professora e colega */
+    const prof = S.flags.profEscolinha || "Dona Lu";
+    const p = DATA.paises.find(x => x.k === S.pais);
+    const colega = pick(p.f || p.m);
+    const resumos = [
+      `🧸 Um ano inteiro de tininha, roda de conversa e ${pick(["massinha", "blocos de encaixar", "desenho sem tinta mesmo", "contos de história"])}. A ${esc(prof)} disse que você ${pick(["é curioso(a)", "é doce com os outros", "observa tudo antes de agir", "já puxa assunto com qualquer um", "guarda as brincadeiras só para você"])}.`,
+      `🧸 A ${esc(prof)} ${pick(["te escolheu para ajudar na roda do lanche", "te chamou para cantar na apresentação da escola", "pediu que você organizasse os brinquedos", "deixou você abraçar os bebês novos que chegaram"])}. ${esc(colega)} ${pick(["virou sua sombra", "brigou com você e voltou a brincar no mesmo dia", "te ensinou uma música", "copiou seu desenho inteiro"])}.`,
+      `🧸 Ano de ${pick(["fila para escovar os dentes", "história antes da soneca", "caixa de areia molhada", "fantoches de papel"])}. A ${esc(prof)} escreveu na agenda: ${pick(["\"se adapta rápido\"", "\"fala bastante em casa\"", "\"adora mostrar o que desenha\"", "\"precisa de mais paciência na hora do lanche\""])}.`
+    ];
+    log(pick(resumos), "school");
+  }
+
   if (a === 6 && e.etapa === "pre") {
     e.etapa = "fund"; e.anoInicio = a;
     log(`🎒 Você entrou no <b>Ensino Fundamental</b>. ${S.familia === "pobre" ? "Mochila remendada, caderno de capa dura emprestada." : "Material novo e uniforme passado."}`, "school");
@@ -169,6 +182,7 @@ function relsTick() {
     if (r.kind !== "par" && r.kind !== "amigo") r.rel = clamp(r.rel - (r.rel > 60 ? 1 : 2) + (S.ger > 0.7 ? 1 : 0), 0, 100);
     else r.rel = clamp(r.rel - ri(0, 4) + (r.meta.mesmoTeto ? 2 : 0), 0, 100);
     if (hasTrait("gentil")) r.rel = clamp(r.rel + 1, 0, 100);
+    if (hasTrait("rebelde") && ["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 2, 0, 100);
     // morte de parentes (velhice, nunca doença)
     if (["mae", "pai", "avó", "avô", "irma", "irmao", "tio"].includes(r.kind)) {
       let p = r.idade < 60 ? 0.004 : Math.pow((r.idade - 58) / 45, 2.4) * 0.42;

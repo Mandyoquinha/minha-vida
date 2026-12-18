@@ -101,9 +101,16 @@ function novoAmigo() {
   const nome = pick((sexo === "mulher" ? p.f : p.m) || p.m) + " " + pick(p.sob);
   return mk("amigo", "Amigo(a)", nome, S.idade + ri(-2, 3), 40 + ri(0, 40), sexo);
 }
+function sexoAlvo() {
+  const o = S.sexualidade || "hetero";
+  if (o === "bi") return chance(0.5) ? "mulher" : "homem";
+  if (o === "homem") return "homem";
+  if (o === "mulher") return "mulher";
+  return S.genero === "m" ? "mulher" : "homem";
+}
 function pretendente(preferido) {
   const p = DATA.paises.find(x => x.k === S.pais);
-  const sexo = preferido || (S.genero === "m" ? "mulher" : "homem");
+  const sexo = preferido || sexoAlvo();
   const looks = clamp(S.stats.looks + ri(-25, 22), 1, 100);
   const nome = pick((sexo === "mulher" ? p.f : p.m) || p.m) + " " + pick(p.sob);
   return {
@@ -114,10 +121,24 @@ function pretendente(preferido) {
   };
 }
 function crimePego() {
+  /* criança: sem cadeia — os pais são chamados e a vergonha é da casa */
+  if (S.idade < 14) {
+    log("🚨 Um guarda te abordou e te levou até a delegacia. Seus pais chegaram vermelhos de vergonha e te levaram para casa no ombro, como se você tivesse 3 anos de novo.", "crime");
+    addStat("happy", -10);
+    S.karma = clamp(S.karma - 8, 0, 100);
+    S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 6, 0, 100); });
+    flag("pegoCrianca", true);
+    UI.closeSheet();
+    return;
+  }
+  const menor = S.idade < 18;
   const grave = S.job && S.job.ilegal ? ri(1, 6) : ri(1, 3);
   const adv = S.money > 60000 * S.custos;
-  const anos = Math.max(1, Math.round(grave * (adv ? rf(0.4, 0.9) : rf(1, 2.2))));
-  log(`🚨 A polícia te pegou. ${adv ? "Seu advogado caro trabalhou" : "Defensor público sem recursos"} — <b>${anos} ano(s) de prisão</b>.`, "crime");
+  let anos = Math.max(1, Math.round(grave * (adv ? rf(0.4, 0.9) : rf(1, 2.2))));
+  if (menor) anos = 1;
+  log(menor
+    ? `🚨 A polícia te pegou. Menor de idade: <b>1 ano de medida socioeducativa</b>. Seus pais assinaram tudo em silêncio no carro de volta.`
+    : `🚨 A polícia te pegou. ${adv ? "Seu advogado caro trabalhou" : "Defensor público sem recursos"} — <b>${anos} ano(s) de prisão</b>.`, "crime");
   addStat("happy", -20);
   S.karma = clamp(S.karma - 12, 0, 100);
   S.registro = true;

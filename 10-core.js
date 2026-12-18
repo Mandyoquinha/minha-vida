@@ -22,13 +22,22 @@ function wpick(items) { // [{w:number, ...}]
   return items[items.length - 1];
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+/* Todo dinheiro é guardado numa base única; a tela mostra a moeda real do país. */
+function moedaAtual() {
+  const p = DATA.paises.find(x => x.k === (S ? S.pais : "br"));
+  return (p && p.moeda) || { s: "R$", t: 1, d: 2 };
+}
 function money(n) {
-  const neg = n < 0; const a = Math.abs(Math.round(n));
+  const m = moedaAtual();
+  const neg = n < 0; const a = Math.abs(n) * (m.t || 1);
+  const dec = m.d == null ? 2 : m.d;
+  const limpar = x => x.replace(/\.?0+$/, "").replace(".", ",");
   let s;
-  if (a >= 1e9) s = (a / 1e9).toFixed(a >= 1e10 ? 1 : 2).replace(/\.?0+$/, "").replace(".", ",") + " bi";
-  else if (a >= 1e6) s = (a / 1e6).toFixed(a >= 1e7 ? 1 : 2).replace(/\.?0+$/, "").replace(".", ",") + " mi";
-  else s = a.toLocaleString("pt-BR");
-  return (neg ? "-R$ " : "R$ ") + s;
+  if (a >= 1e9) s = limpar((a / 1e9).toFixed(a >= 1e10 ? 1 : dec)) + " bi";
+  else if (a >= 1e6) s = limpar((a / 1e6).toFixed(a >= 1e7 ? 1 : dec)) + " mi";
+  else if (dec === 0) s = Math.round(a).toLocaleString("pt-BR");
+  else s = a.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: dec });
+  return (neg ? "-" : "") + m.s + " " + s;
 }
 function pct(n) { return Math.round(n) + "%"; }
 /* ---------- estado global ---------- */
@@ -55,6 +64,8 @@ function garantir(s) {
   if (!Array.isArray(s.edu.pos)) s.edu.pos = [];
   if (!s.stats || typeof s.stats !== "object") s.stats = { happy: 50, health: 60, smarts: 50, looks: 50 };
   for (const k of STAT_KEYS) if (typeof s.stats[k] !== "number") s.stats[k] = 50;
+  if (typeof s.fertilidade !== "number") s.fertilidade = 1;
+  if (!s.sexualidade) s.sexualidade = "hetero";
   if (!Array.isArray(LEG.lives)) LEG.lives = [];
   if (!Array.isArray(LEG.unlocked)) LEG.unlocked = [];
   if (!LEG.stats) LEG.stats = { lives: 0, best: 0, deaths: {} };

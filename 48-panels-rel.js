@@ -41,7 +41,8 @@ PANELS.rel = function () {
 };
 
 function appNamoro() {
-  const base = 0.2 + S.stats.looks / 160 + S.fame / 400 + (S.money > 300000 ? 0.1 : 0);
+  const base = 0.2 + S.stats.looks / 160 + S.fame / 400 + (S.money > 300000 ? 0.1 : 0)
+    - (hasTrait("timido") ? 0.08 : 0) + (hasTrait("carisma") ? 0.06 : 0);
   if (chance(clamp(base, 0.08, 0.9))) {
     const p = pretendente();
     p.rel = 40 + ri(0, 30); p.meta.juntosAos = S.idade; p.meta.app = true;
@@ -55,7 +56,7 @@ function appNamoro() {
 }
 function barPaquera() {
   const audacioso = hasTrait("atrevido") || hasTrait("carisma");
-  if (chance(clamp(0.26 + S.stats.looks / 220 + (audacioso ? 0.15 : -0.05), 0.05, 0.85))) {
+  if (chance(clamp(0.26 + S.stats.looks / 220 + (audacioso ? 0.15 : hasTrait("timido") ? -0.12 : -0.05), 0.05, 0.85))) {
     const p = pretendente(); p.meta.juntosAos = S.idade; S.rels.push(p);
     log(`🍸 Você conversou com <b>${esc(p.nome.split(" ")[0])}</b> a noite toda e saiu acompanhado.`, "love"); addStat("happy", 11);
   } else if (chance(0.3)) {
@@ -69,6 +70,52 @@ function eventoSocial() {
   if (chance(0.25)) { S.fame = clamp(S.fame + ri(2, 8), 0, 100); log("📸 Uma foto sua no evento correu os stories.", "fame"); }
 }
 
+/* ---------------- conversas detalhadas ----------------
+   O jogo costura a conversa com a sua idade, trabalho, família,
+   personalidade e situação — cada ligação rende um registro diferente. */
+function conversaDetalhada(r, tempo) {
+  const primeiro = esc(r.nome.split(" ")[0]);
+  const quem = r.rotulo ? r.rotulo.toLowerCase() : "amigo(a)";
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const nivel = r.rel < 35 ? 0 : r.rel < 70 ? 1 : 2;
+  const ehFamilia = ["mae", "pai", "avó", "avô", "irma", "irmao"].includes(r.kind);
+  const ehPar = r.kind === "par";
+  const ehFilho = r.kind === "filho";
+
+  let inicio;
+  if (tempo) {
+    inicio = ehFamilia ? pick([`Você passou o dia com ${primeiro}.`, `Vocês saíram juntos: ${pick(["ao mercado", "pra praça", "pra comer pizza", "dar uma volta no bairro"])}.`, `${cap(quem)} te chamou para ajudar em casa e a coisa tomou o dia todo.`])
+      : ehPar ? pick([`Vocês passaram o dia junto: ${pick(["série e pipoca", "caminhada no parque", "cozinhar juntos", "visita à família"])}.`, `Um dia inteiro só vocês dois, sem celular no meio.`])
+        : ehFilho ? pick([`Você levou ${primeiro} para ${pick(["brincar na praça", "fazer um lanche especial", "ver um filme", "montar um quebra-cabeça"])}.`, `O dia foi todo dedicado a ${primeiro}, que escolheu tudo: do lanche ao desenho.`])
+          : pick([`Vocês se encontraram e foram ${pick(["pra rua", "casa de alguém", "pra praça", "jogar conversa fora"])} o dia todo.`, `Um domingo inteiro com ${primeiro}, sem pressa nenhuma.`]);
+  } else {
+    inicio = ehFamilia ? pick([`Você ligou para ${primeiro}.`, `A conversa de sempre com ${primeiro} começou.`, `${cap(quem)} mandou mensagem do nada e a conversa pegou fogo.`])
+      : ehPar ? pick([`Você ligou para ${primeiro} à noite.`, `A ligação com ${primeiro} pegou vocês dois no meio da rotina.`])
+        : ehFilho ? pick([`Você ligou para ${primeiro}.`, `A chamada de vídeo com ${primeiro} durou menos do que você queria.`])
+          : pick([`Você ligou para ${primeiro}.`, `Vocês se cruzaram por acaso e pararam para conversar.`]);
+  }
+
+  const topicos = [];
+  if (ehFamilia && S.idade < 18) topicos.push(pick([`"${pick(["Na escola está acontecendo alguma coisa?", "Como anda a escola?", "Já fez a lição de hoje?"])}"`, `"${pick(["Não esqueça de respeitar os mais novos.", "Estude que o futuro é nosso.", "Na nossa época isso não existia.", "Aqui em casa a regra é uma só."])}"`]));
+  if (ehFamilia && S.idade >= 18 && !S.job) topicos.push(`"${pick(["E o trabalho? Está procurando?", "Talvez seja hora de dar um jeito.", "Dinheiro em casa não cresce, filho(a)."])}"`);
+  if (S.job) topicos.push(`"${pick(["E o trabalho? Está pesado?", "Seu chefe está satisfeito com você?", "Dá para guardar alguma coisa esse mês?"])}"`);
+  if (ehPar) topicos.push(`"${pick(["Vamos marcar algo só nós dois essa semana?", "Você lembra de quando a gente se conheceu?", "O que a gente quer daqui a dez anos?"])}"`);
+  if (ehFilho) topicos.push(`"${pick(["Como está a escola?", "Está dormindo direito?", "Quer que eu te busque mais cedo?"])}"`);
+  if (ehFamilia && S.familia === "pobre") topicos.push(`"${pick(["Aqui está tudo apertado, mas dá conta.", "Não peça mais coisas esse mês, tá?", "O que faltar, a gente resolve."] )}"`);
+  if (hasTrait("rebelde")) topicos.push(`"${pick(["Você sempre faz o contrário, não é?", "Eu só queria te ver bem.", "Um dia você entende o que a gente fez por você."])}"`);
+  if (flag("desafioVencido")) topicos.push(`"${pick(["Contaram aqui que você venceu o desafio. Orgulho é pouco.", "Sua vida virou assunto na família inteira."])}"`);
+  if (!topicos.length) topicos.push(pick([`"${pick(["Conte uma novidade sua.", "Aqui está tudo igual: trabalho, conta e sono.", "Vi uma coisa e lembrei de você na hora."])}"`, `"${pick(["E a saúde? Está se cuidando?", "Sumiu das notícias.", "Me conta qualquer coisa."])}"`]));
+
+  let reacao;
+  if (hasTrait("carisma") && chance(0.5)) reacao = pick([`Você contou uma história engraçada e ${ehFamilia ? quem : primeiro} riu tanto que precisou de um copo d'água.`, `Sua piada rendeu ${pick(["um minuto de silêncio", "brasa geral", "replay no grupo da família"])}.`]);
+  else if (hasTrait("timido")) reacao = pick([`Você falou pouco e ${primeiro} conduziu a conversa com paciência até você se soltar.`, `${cap(quem)} fez as perguntas e você foi respondendo baixinho — mas respondeu.`]);
+  else if (nivel === 2) reacao = pick([`${cap(quem)} ouviu com atenção de verdade — do tipo que a gente guarda.`, `A conversa rendeu risada alta e uma promessa de se ver em breve.`, `Vocês combinaram ${pick(["o próximo almoço", "a viagem curtinha", "a ligação de domingo"])} antes mesmo de se despedir.`]);
+  else if (nivel === 1) reacao = pick([`Falaram de tudo e de nada. Bom demais.`, `${cap(primeiro)} riu da sua história e pediu a mesma de novo, com detalhes.`]);
+  else reacao = pick([`${primeiro} encerrou logo: "Se der certo, me conta."`, `A conversa foi curta e seca, mas você ligou — e isso já conta.`]);
+
+  return `💬 ${inicio} ${topicos.join(" ")} ${reacao}`;
+}
+
 PANELS.pessoa = function () {
   const r = S.rels.find(x => x.key === UI.ctx);
   if (!r) return { titulo: "—", itens: [{ hint: "Essa pessoa saiu da sua vida." }] };
@@ -79,12 +126,12 @@ PANELS.pessoa = function () {
   const A = (k, t, s, ic, on, r2) => itens.push({ i: ic, t, s, r: r2 || "1x/ano", disabled: !!ago(k + r.key), on: () => { spend(k + r.key); on(); UI.refresh(); UI.renderAll(); persist(); } });
 
   A("talk", "Conversar", "+Proximidade, quase não custa", "☎️", () => {
-    const d = ri(3, 10) + (hasTrait("gentil") ? 3 : 0); r.rel = clamp(r.rel + d, 0, 100);
-    log(`☎️ Você ligou para <b>${esc(r.nome.split(" ")[0])}</b>. A conversa fluiu.`, "love"); addStat("happy", 3);
+    const d = ri(3, 8) + (hasTrait("gentil") ? 3 : 0) + (S.idade < 18 ? 1 : 0); r.rel = clamp(r.rel + d, 0, 100);
+    log(conversaDetalhada(r, false), "love"); addStat("happy", ri(2, 5));
   });
   A("time", "Passar tempo junto", "Melhor forma de manter alguém", "🫂", () => {
     const d = ri(7, 16) + (hasTrait("gentil") ? 3 : 0); r.rel = clamp(r.rel + d, 0, 100);
-    log(`🫂 Vocês passaram o dia juntos. <b>${esc(r.nome.split(" ")[0])}</b> é de novo importante na sua rotina.`, "love"); addStat("happy", 7);
+    log(conversaDetalhada(r, true), "love"); addStat("happy", ri(5, 9));
   });
   A("comp", "Elogiar de coração", "Funciona demais, inclusive com você", "💬", () => {
     r.rel = clamp(r.rel + ri(4, 12), 0, 100); log(`💬 Você disse exatamente o que <b>${esc(r.nome.split(" ")[0])}</b> precisava ouvir.`, "good");
@@ -126,16 +173,36 @@ PANELS.pessoa = function () {
       } });
     if (r.meta.casado) {
       itens.push({ i: "📜", t: "Assinar acordo pré-nupcial", s: "Protege patrimônio se acabar", r: money(9000), disabled: !!ago("prenup") || r.meta.prenup, on: () => { spend("prenup"); pay(9000); r.meta.prenup = true; log("📜 Acordo assinado. Romântico, mas prudente.", "money"); UI.refresh(); } });
-      itens.push({ i: "🧒", t: "Ter um filho", s: "Vira sua vida de cabeça para baixo", r: pct(clamp(80 - Math.abs(S.idade - 32) * 2, 10, 92)) + "%", disabled: !!ago("filho") || S.idade > 52, on: () => {
+      itens.push({ i: "🧒", t: "Ter um filho", s: r.sexo === (S.genero === "m" ? "homem" : "mulher") ? "Adoção ou doação — o caminho de vocês" : "Vira sua vida de cabeça para baixo", r: pct(clamp((0.85 - Math.abs(S.idade - 32) / 28) * (S.fertilidade || 1), 0.05, 0.96)) + "%", disabled: !!ago("filho") || S.idade > 52, on: () => {
         spend("filho");
-        if (chance(clamp(0.85 - Math.abs(S.idade - 32) / 28, 0.1, 0.95))) {
-          const p = DATA.paises.find(x => x.k === S.pais);
+        const p = DATA.paises.find(x => x.k === S.pais);
+        const fertil = clamp((0.85 - Math.abs(S.idade - 32) / 28) * (S.fertilidade || 1), 0.05, 0.96);
+        const mesmoSexo = r.sexo === (S.genero === "m" ? "homem" : "mulher");
+        if (mesmoSexo) {
+          const via = chance(0.55) ? "adoção" : chance(0.6) ? "fertilização in vitro" : "doação de gameta";
+          if (chance(0.78)) {
+            const f = mk("filho", chance(0.5) ? "Filho" : "Filha", pick(p.m.concat(p.f)) + " " + S.nome.split(" ")[1], ri(0, 6), 80 + ri(0, 18), chance(0.5) ? "mulher" : "homem");
+            S.rels.push(f); r.meta.filhos = (r.meta.filhos || 0) + 1;
+            log(`🍼 <b>Chegou ${esc(f.nome.split(" ")[0])}!</b> A ${via === "adoção" ? "adoção saiu em poucos meses: criança de " + f.idade + " ano(s), olhos grandes e sorriso de quem já sabia que era bem-vindo(a)" : via === "fertilização in vitro" ? "fertilização in vitro: o procedimento custou " + money(Math.round(clamp(S.money * 0.04, 8000, 90000))) + " e valeu cada centavo" : "doação de gameta e o caminho até o útero"} — ${esc(f.nome.split(" ")[0])} tem ${f.idade} ano(s) e a casa inteira é de vocês dois.`, "love");
+            addStat("happy", 24); addStat("health", -4);
+          } else { log(`🤍 A ${via} não rolou dessa vez. A papelada parou, a fila andou devagar. Vocês respiram e recomeçam.`, "warn"); addStat("happy", -6); }
+          UI.refresh(); UI.renderAll(); persist();
+          return;
+        }
+        if (chance(fertil)) {
           const sexo = chance(0.5) ? "mulher" : "homem";
           const f = mk("filho", sexo === "mulher" ? "Filha" : "Filho", pick((sexo === "mulher" ? p.f : p.m) || p.m) + " " + S.nome.split(" ")[1], 0, 80 + ri(0, 18), sexo);
           S.rels.push(f); r.meta.filhos = (r.meta.filhos || 0) + 1;
           log(`🍼 <b>Nasceu ${esc(f.nome.split(" ")[0])}!</b> ${sexo === "mulher" ? "Uma menina" : "Um menino"} com ${ri(2800, 4300)} gramas.`, "love");
           addStat("happy", 24); addStat("health", -6);
-        } else { log("🤍 Ainda não dessa vez. Vocês respiram e tentam de novo.", "warn"); addStat("happy", -5); }
+        } else {
+          const fert = S.fertilidade || 1;
+          log(fert < 0.8
+            ? `🩺 O exame veio: fertilidade baixa, do lado ${chance(0.5) ? "seu" : "de " + esc(r.nome.split(" ")[0])}. "Dá para tentar com acompanhamento", disse o médico. Ainda não dessa vez.`
+            : `🤍 Ainda não dessa vez. Vocês respiram e tentam de novo.`, "warn");
+          if (fert < 0.8 && chance(0.4)) { addStat("happy", -8); flag("tentandoFilho", true); }
+          else addStat("happy", -5);
+        }
         UI.refresh(); UI.renderAll(); persist();
       } });
       itens.push({ i: "⚖️", t: "Pedir divórcio", s: "Divide o patrimônio", r: "Irreversível", on: () => UI.confirm("Encerrar o casamento?", "Você perde cerca de metade do que tem (menos com pré-nupcial).", () => { divorce(r); UI.closeSheet(); UI.renderAll(); }) });
@@ -217,6 +284,8 @@ PANELS.more = function () {
   itens.push({ sec: "🧬 Você" });
   itens.push({ i: "🪪", t: `${S.nome}`, s: `Traços: ${S.tracos.map(t => DATA.traits.find(x => x.k === t).nome).join(", ")} · Karma: ${karmaLabel()}`, r: fameLevel(), disabled: true });
   itens.push({ i: "📊", t: "Prontuário da vida", s: "Idade, escola, trabalho e número de eventos", r: "abrir", on: () => UI.go("pront") });
+  itens.push({ sec: "🤖 Narrador" });
+  itens.push({ i: "✨", t: "Momento especial", s: aiAtiva() ? "Escrito pela IA que você configurou (sua chave fica só no seu aparelho)" : "Narrador local sempre disponível · IA opcional nas configurações", r: "abrir", on: () => UI.go("ia") });
   itens.push({ sec: "🌍 No mundo" });
   itens.push({ i: "🧳", t: "Imigrar para outro país", s: "Recomeça renda e abre outras oportunidades", r: S.money > 40000 ? money(40000) : "sem saldo", disabled: S.idade < 18 || S.money < 40000, on: () => UI.go("migrar") });
   itens.push({ i: "📺", t: "Vida de celebridade", s: S.fame > 20 ? `${fameLevel()} — convites, paparazzi e proposta indecente` : "Sua fama é baixa demais", disabled: S.fame < 20, on: () => UI.go("fama") });
@@ -314,4 +383,105 @@ PANELS.ajustes = function () {
     { i: "📥", t: "Salvar agora", s: "Guarda no navegador", r: "ok", on: () => { persist(); UI.toast("💾 Vida salva."); } },
     { i: "📖", t: "Como jogar", s: "Resumo das mecânicas", r: "abrir", on: () => UI.comoJogar() }
   ] };
+};
+
+/* ---------------- Narrador de IA (opcional, chave só no aparelho) ----------------
+   O jogo funciona 100% offline com o narrador local. A IA é extra: o jogador
+   cola a PRÓPRIA chave de API aqui, que fica salva somente no localStorage
+   dele ("minhavida.ai.v1") — nunca vai para o código nem para o repositório. */
+const AI_LS = "minhavida.ai.v1";
+function aiCfg() { try { return JSON.parse(localStorage.getItem(AI_LS)) || {}; } catch (e) { return {}; } }
+function salvarAiCfg(cfg) { localStorage.setItem(AI_LS, JSON.stringify(cfg)); }
+function aiAtiva() { const c = aiCfg(); return !!(c.url && c.key); }
+
+function contextoVida() {
+  const limpar = t => String(t).replace(/<[^>]*>/g, "");
+  const tracos = S.tracos.map(k => (DATA.traits.find(t => t.k === k) || {}).nome).filter(Boolean).join(", ") || "nenhum";
+  const ultimos = S.log.slice(-6).map(x => `${x.i} anos: ${limpar(x.t)}`).join(" | ");
+  return `Personagem: ${S.nome}, ${S.idade} anos, vive em ${S.paisNome} (moeda local: ${moedaAtual().s}).`
+    + ` Traços: ${tracos}. Sexualidade: ${({ hetero: "heterossexual", bi: "bissexual", homem: "homossexual", mulher: "sapphic" })[S.sexualidade] || "heterossexual"}.`
+    + ` Família: nível ${S.familia}${DATA.familias.find(f => f.k === S.familia) ? " (" + DATA.familias.find(f => f.k === S.familia).nome + ")" : ""}. Trabalho: ${S.job ? S.job.nome : "desempregado(a)"}.`
+    + ` Escola: ${S.edu.etapa}${S.edu.curso ? ", cursando " + nomeCurso(S.edu.curso) : ""}.`
+    + ` Dinheiro: ${S.money} (unidade base do país). Fama: ${S.fame}. Karma: ${S.karma}.`
+    + ` Status: saúde ${Math.round(S.stats.health)}, felicidade ${Math.round(S.stats.happy)}, inteligência ${Math.round(S.stats.smarts)}, aparência ${Math.round(S.stats.looks)}.`
+    + ` Últimos registros da vida: ${ultimos || "início de vida"}.`;
+}
+
+const SYS_NARRADOR = "Você é o narrador de um simulador de vida em português do Brasil, estilo BitLife. Responda SOMENTE com um objeto JSON válido, sem markdown, sem crases, sem comentários. Formato exato: {\"icone\":\"um emoji\",\"titulo\":\"título curto\",\"texto\":\"o momento em 2 a 5 frases, em segunda pessoa\",\"opts\":[{\"t\":\"opção curta\",\"s\":\"descrição de uma linha\",\"stats\":{\"health\":0,\"happy\":0,\"smarts\":0,\"looks\":0},\"money\":0,\"log\":\"o que acontece depois da escolha, em 1 a 2 frases\"}]}. Regras: 2 a 4 opções; deltas de status entre -20 e +20; dinheiro é número na unidade base do país (pode ser negativo); o momento deve ser interessante, encaixar na vida descrita no contexto e oferecer escolhas reais com consequências; temas pesados (drogas, bebida, depressão, ansiedade, identidade, sexualidade) são permitidos se tratados com responsabilidade e realismo; NUNCA descreva métodos de suicídio ou automutilação — se o contexto indicar crise, ofereça opções de ajuda (ligar 188/CVV, ir ao hospital, falar com alguém de confiança) e a recovery; não mencione que é uma IA nem peça dados do jogador.";
+
+async function pedirMomentoIA() {
+  const c = aiCfg();
+  const r = await fetch(c.url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
+    body: JSON.stringify({ model: c.model || "gpt-4o-mini", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\nCrie UM momento especial para essa vida agora." }], temperature: 1.0 })
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  const txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
+  const m = txt.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error("resposta sem JSON");
+  const ev = JSON.parse(m[0]);
+  if (!ev || !Array.isArray(ev.opts) || !ev.opts.length) throw new Error("momento sem opções");
+  return ev;
+}
+
+function eventoDaIA(ev) {
+  const opts = ev.opts.slice(0, 4).map(o => ({
+    i: "▫️", t: esc(o.t || "…"), s: o.s ? esc(o.s) : "",
+    fx: () => ({
+      stats: o.stats && typeof o.stats === "object" ? o.stats : {},
+      money: typeof o.money === "number" ? Math.round(o.money) : 0,
+      text: o.log ? esc(o.log) : "", k: "good"
+    })
+  }));
+  UI.event({ icone: ev.icone || "✨", titulo: esc(ev.titulo || "Um momento da sua vida"), note: "Narrado pela sua IA", texto: esc(ev.texto || ""), opts }, () => { UI.closeSheet(); UI.renderAll(); persist(); });
+}
+
+async function momentoIA() {
+  if (!aiAtiva()) { UI.toast("Configure sua chave primeiro."); UI.go("ia"); return; }
+  UI.toast("🤖 A IA está escrevendo o momento…");
+  try {
+    eventoDaIA(await pedirMomentoIA());
+  } catch (e) {
+    UI.toast("A IA falhou (" + esc(e.message) + "). Usando o narrador local.");
+    momentoLocal();
+  }
+}
+
+function momentoLocal() {
+  const list = DATA.momentosLocais || [];
+  const m = list.length ? pick(list) : { icone: "✨", titulo: "Um momento seu", texto: "A vida segue, com suas escolhas.", opts: [{ t: "Seguir em frente", s: "O próximo ano começa", fx: () => ({ stats: { happy: 3 } }) }] };
+  UI.event({ icone: m.icone || "✨", titulo: m.titulo, note: "Momento da sua vida", texto: m.texto, opts: m.opts }, () => { UI.closeSheet(); UI.renderAll(); persist(); });
+}
+
+PANELS.ia = function () {
+  const c = aiCfg();
+  const itens = [];
+  itens.push({ hint: "A IA é <b>opcional</b>: o jogo inteiro funciona offline com o narrador local. Se quiser momentos escritos por uma IA de verdade, cole <b>a sua própria chave de API</b> — ela fica salva <b>somente neste aparelho</b> (localStorage) e nunca é enviada para o site, para o jogo ou para o repositório." });
+  itens.push({ html: `<div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <label style="font-size:12px;color:var(--ink-3)">Endpoint (compatível com OpenAI)</label>
+    <input id="aiUrl" type="text" autocomplete="off" value="${esc(c.url || "https://api.openai.com/v1/chat/completions")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
+    <label style="font-size:12px;color:var(--ink-3)">Chave da API (sk-…)</label>
+    <input id="aiKey" type="password" autocomplete="off" placeholder="Cole sua chave aqui" value="${esc(c.key || "")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
+    <label style="font-size:12px;color:var(--ink-3)">Modelo</label>
+    <input id="aiModel" type="text" autocomplete="off" value="${esc(c.model || "gpt-4o-mini")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
+  </div>` });
+  itens.push({ i: "💾", t: "Salvar configuração", s: aiAtiva() ? "IA ativa neste aparelho" : "Sem chave salva ainda", rk: aiAtiva() ? "ok" : "", on: () => {
+    const url = ($("#aiUrl") || {}).value || "", key = ($("#aiKey") || {}).value || "", model = ($("#aiModel") || {}).value || "gpt-4o-mini";
+    if (!url.trim() || !key.trim()) { UI.toast("Preencha URL e chave."); return; }
+    salvarAiCfg({ url: url.trim(), key: key.trim(), model: model.trim() });
+    UI.toast("💾 Configuração salva neste aparelho."); UI.refresh();
+  } });
+  itens.push({ i: "🧪", t: "Testar conexão", s: "Pede um pedido mínimo à API", r: aiAtiva() ? "IA" : "local", disabled: !aiAtiva(), on: async () => {
+    UI.toast("🧪 Testando…");
+    try { await pedirMomentoIA(); UI.toast("✅ A IA respondeu! Gere um momento especial."); }
+    catch (e) { UI.toast("❌ Falhou: " + esc(e.message)); }
+  } });
+  itens.push({ i: "🗑️", t: "Apagar chave e configuração", s: "Remove do localStorage deste aparelho", rk: "no", disabled: !aiAtiva(), on: () => { localStorage.removeItem(AI_LS); UI.toast("Configuração apagada."); UI.refresh(); } });
+  itens.push({ sec: "✨ Gerar momento" });
+  itens.push({ i: "✨", t: "Momento especial (IA)", s: "Um evento único escrito pela IA para a sua vida", r: aiAtiva() ? "IA" : "narrador local", disabled: !!ago("iaMomento"), on: () => { spend("iaMomento"); UI.closeSheet(); momentoIA(); } });
+  itens.push({ i: "📖", t: "Momento do narrador local", s: "Sem internet, sem chave — sempre funciona", r: "offline", on: () => { UI.closeSheet(); momentoLocal(); } });
+  itens.push({ hint: "Temas sensíveis: a IA recebe instruções para tratar saúde mental com responsabilidade e <b>nunca detalhar métodos de suicídio</b>. Em crise de verdade, no mundo real, ligue <b>188</b> (CVV) — gratuito, 24h." });
+  return { titulo: "🤖 Narrador de IA", sub: "Opcional · sua chave fica só no seu aparelho", itens };
 };

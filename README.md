@@ -4,9 +4,13 @@ Um simulador de vida em estilo BitLife, mas mais detalhado e com escolhas que pe
 nascendo em um país e uma família aleatórios, você envelhece um ano por clique e cada
 ano traz contas, oportunidades, pessoas e consequências.
 
-**Não existe doença no jogo.** O que derruba você é a barra de Saúde (corpo, energia e
-preparo físico), a idade e os riscos que você mesmo escolheu. As mortes possíveis são
-velhice, corpo no limite, acidente e crime.
+**🔞 Conteúdo para maiores de 18.** O jogo trata drogas, bebida, saúde mental
+(depressão, ansiedade, burnout, dependência) e identidade de gênero com realismo e
+responsabilidade. **Não existe doença física** — o que derruba você é a barra de Saúde
+(corpo, energia e preparo físico), a idade, as crises e os riscos que você mesmo
+escolheu. As mortes possíveis são velhice, corpo no limite, acidente, crime e crise.
+Eventos sensíveis nunca detalham métodos de suicídio e sempre colocam ajuda na mesa
+(no mundo real: CVV 188, gratuito, 24h).
 
 ## Jogar
 
@@ -43,6 +47,8 @@ O jogo é escrito em partes numeradas e concatenadas em um único HTML. O arquiv
 | `40-ui.js` | Topo, barras de atributo, feed, abas, sheet, modal de evento |
 | `45`–`48-panels-*.js` | Painéis de ocupações, atividades, escola, relações e bens |
 | `50`–`56-events-*.js` | Eventos de infância, juventude, vida adulta e consequências |
+| `57-events-mente.js` | Saúde mental, substâncias, crise, sexualidade e identidade de gênero |
+| `58-events-varios.js` | Eventos de variedade (riqueza, país, traços) e momentos do narrador local |
 | `60-screens.js` | Menu, criação de vida, tela de morte, faixas, boot |
 | `99-tail.html` | Fecha o `<script>` e o documento |
 
@@ -76,6 +82,27 @@ segundo é só o arquivo de dois cliques no Desktop.
   eventos. O jogo guarda o que você fez.
 - **Reencarnação.** Ao morrer com filhos, você pode renascer como eles, herdando parte do
   patrimônio e carregando a genealogia.
+- **Cada país tem sua moeda.** O jogo guarda tudo numa unidade base e converte para o
+  real da vida: R$, €, US$, ¥, MX$, ₦ ou ₩ (yen e won sem casas decimais).
+- **Dinheiro dos pais a partir dos 6 anos.** O valor pedido respeita a idade (mesada de
+  R$5–R$10 para pequenos) e a riqueza da família. Menores de 18 também podem pedir para
+  os pais pagarem aulas e cursos — e nem sempre aceitam.
+- **Escolinha de verdade.** Da infância à adolescência, a escola tem rotina própria:
+  o que acontece no ano, o que a professora fez e o que **você** escolheu fazer lá.
+- **Crimes por idade.** Travessuras leves (doce, correspondência, brinquedo) a partir dos
+  10 anos, golpes de adolescente aos 14 e crime de adulto só depois dos 18. Ser pego
+  criança chama os pais; menor leva medida socioeducativa; adulto vai para cadeia.
+- **Aparência e fertilidade na criação.** Você escolhe (ou sorteia) a beleza e a
+  fertilidade do personagem — e ambas afetam encontros, fama e a chegada de filhos
+  (incluindo adoção e fertilização in vitro em casais do mesmo sexo).
+- **Personalidade que joga.** Tímido, rebelde, carismático, competitivo e outros traços
+  mudam conversas, riscos, crimes e a reação da família.
+- **Saúde mental e identidade.** Depressão, ansiedade, dependência química e identidade
+  de gênero têm eventos com tratamento, recaída e acolhimento — sem julgamento e sem
+  detalhar métodos.
+- **Narrador de IA (opcional).** O jogo é 100% offline com narrador local; em
+  🌐 Outros → Narrador você pode colar sua própria chave de API (fica só no seu
+  aparelho, nunca no código) para momentos extras escritos por uma IA.
 
 ## Licença
 

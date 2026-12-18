@@ -57,32 +57,46 @@ UI.title = function () {
   });
   const f = document.createElement("div");
   f.className = "hint"; f.style.marginTop = "18px";
-  f.innerHTML = "Sem doenças, sem magia, sem segunda chance: só as escolhas e o tempo. Seu progresso é salvo automaticamente neste navegador (Android ou computador).";
+  f.innerHTML = "<b>🔞 Conteúdo para maiores de 18:</b> drogas, bebida, saúde mental (depressão, ansiedade, dependência) e identidade são tratados com realismo e responsabilidade — sem doença física e sem detalhar métodos de suicídio. O resto é sua vida: escolhas, consequências e tempo. Seu progresso é salvo automaticamente neste navegador (Android ou computador).";
   body.appendChild(f);
 };
+
+const APARENCIA_OPCOES = [
+  { k: "sorteada", nome: "Sorteada", icone: "🎲", desc: "De 15 a 95 — como na vida real, dá de tudo" },
+  { k: "comum", nome: "Comum", icone: "🙂", desc: "35 a 65: ninguém te olha duas vezes na rua" },
+  { k: "alta", nome: "Alta", icone: "😍", desc: "65 a 85: abre portas e chama olhares" },
+  { k: "deslumbrante", nome: "Deslumbrante", icone: "🤩", desc: "82 a 97: fama rende mais — e inveja também" }
+];
+const FERTILIDADE_OPCOES = [
+  { k: "aleatoria", nome: "Aleatória", icone: "🎲", desc: "Sorteada entre baixa e alta" },
+  { k: "baixa", nome: "Baixa", icone: "🌱", desc: "Menos chance de filhos; adoção entra em cena" },
+  { k: "alta", nome: "Alta", icone: "🌳", desc: "Mais chance de engravidar; gestação cobra saúde" }
+];
 
 UI.createPicker = function (tipo, cfg, aplicar) {
   const ov = this.els.overlay;
   const familias = DATA.familias.slice().sort((a, b) => a.riqueza - b.riqueza);
-  const dados = tipo === "pais" ? DATA.paises : familias;
-  const selecionado = tipo === "pais" ? cfg.pais : cfg.familia;
-  const titulo = tipo === "pais" ? "🌍 Escolha o país" : "💰 Escolha a riqueza da família";
+  const listas = {
+    pais: { dados: DATA.paises, titulo: "🌍 Escolha o país", sel: cfg.pais, ic: i => i.bandeira, desc: () => "Toque para nascer neste país" },
+    familia: { dados: familias, titulo: "💰 Escolha a riqueza da família", sel: cfg.familia, ic: i => i.estrelas, desc: i => i.desc },
+    aparencia: { dados: APARENCIA_OPCOES, titulo: "✨ Beleza ao nascer", sel: cfg.aparencia || "sorteada", ic: i => i.icone, desc: i => i.desc },
+    fertilidade: { dados: FERTILIDADE_OPCOES, titulo: "🌿 Fertilidade", sel: cfg.fertilidade || "aleatoria", ic: i => i.icone, desc: i => i.desc }
+  };
+  const L = listas[tipo] || listas.pais;
   const fechar = () => { ov.classList.remove("on"); ov.innerHTML = ""; };
 
   ov.classList.add("on");
   ov.innerHTML = `<div class="picker"><div class="picker-sheet">
-      <div class="picker-head"><h3>${titulo}</h3><button class="iconbtn" id="pkClose">✕</button></div>
+      <div class="picker-head"><h3>${L.titulo}</h3><button class="iconbtn" id="pkClose">✕</button></div>
       <div class="picker-list" id="pkList"></div>
     </div></div>`;
 
   const lista = $("#pkList", ov);
-  dados.forEach(item => {
+  L.dados.forEach(item => {
     const b = document.createElement("button");
-    b.className = "opt" + (item.k === selecionado ? " selected" : "");
-    const icone = tipo === "pais" ? item.bandeira : item.estrelas;
-    const desc = tipo === "pais" ? "Toque para nascer neste país" : item.desc;
-    b.innerHTML = `<span class="oi">${icone}</span><span class="ot">${item.nome}<small>${desc}</small></span>` +
-      (item.k === selecionado ? '<span class="or ok">✓</span>' : "");
+    b.className = "opt" + (item.k === L.sel ? " selected" : "");
+    b.innerHTML = `<span class="oi">${L.ic(item)}</span><span class="ot">${item.nome}<small>${L.desc(item)}</small></span>` +
+      (item.k === L.sel ? '<span class="or ok">✓</span>' : "");
     b.addEventListener("click", () => { fechar(); aplicar(item.k); });
     lista.appendChild(b);
   });
@@ -93,7 +107,9 @@ UI.create = function () {
   const roll = () => ({
     pais: pick(DATA.paises).k,
     genero: chance(0.5) ? "m" : "f",
-    familia: weightedFamilia().k
+    familia: weightedFamilia().k,
+    aparencia: "sorteada",
+    fertilidade: "aleatoria"
   });
   let cfg = roll();
   const tracosSorteados = () => some(DATA.traits, 3);
@@ -131,7 +147,19 @@ UI.create = function () {
         <span class="ot">${fam.nome}<small>Toque para abrir a lista de riqueza</small></span>
         <span class="oc">›</span>
       </button>
-      <div class="sec">Traços de personalidade <small style="text-transform:none;letter-spacing:0;font-weight:500">(escolha até 2)</small></div>
+      <div class="sec">Beleza ao nascer</div>
+      <button class="pickbtn" id="btnAparencia">
+        <span class="oi">${(APARENCIA_OPCOES.find(o => o.k === cfg.aparencia) || APARENCIA_OPCOES[0]).icone}</span>
+        <span class="ot">${(APARENCIA_OPCOES.find(o => o.k === cfg.aparencia) || APARENCIA_OPCOES[0]).nome}<small>Beleza muda encontros, fama e a forma como o mundo te trata</small></span>
+        <span class="oc">›</span>
+      </button>
+      <div class="sec">Fertilidade</div>
+      <button class="pickbtn" id="btnFertilidade">
+        <span class="oi">${(FERTILIDADE_OPCOES.find(o => o.k === cfg.fertilidade) || FERTILIDADE_OPCOES[0]).icone}</span>
+        <span class="ot">${(FERTILIDADE_OPCOES.find(o => o.k === cfg.fertilidade) || FERTILIDADE_OPCOES[0]).nome}<small>Decide a chance de ter filhos — ou o caminho da adoção</small></span>
+        <span class="oc">›</span>
+      </button>
+      <div class="sec">Traços de personalidade <small style="text-transform:none;letter-spacing:0;font-weight:500">(escolha até 3)</small></div>
       <div id="trRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
       <div class="btnrow mt20"><button class="btn" id="reroll">🎲 Sortear tudo</button>
         <button class="btn primary" style="flex:1" id="nascer">Nascer</button></div>`;
@@ -145,6 +173,14 @@ UI.create = function () {
       cfg.familia = k;
       build();
     }));
+    $("#btnAparencia", body).addEventListener("click", () => this.createPicker("aparencia", cfg, k => {
+      cfg.aparencia = k;
+      build();
+    }));
+    $("#btnFertilidade", body).addEventListener("click", () => this.createPicker("fertilidade", cfg, k => {
+      cfg.fertilidade = k;
+      build();
+    }));
     const tr = $("#trRow", body);
     tracos.forEach(t => {
       const b = document.createElement("button");
@@ -155,8 +191,8 @@ UI.create = function () {
       b.addEventListener("click", () => {
         cfg.sel = cfg.sel || [];
         if (cfg.sel.includes(t.k)) cfg.sel = cfg.sel.filter(x => x !== t.k);
-        else if (cfg.sel.length < 2) cfg.sel.push(t.k);
-        else UI.toast("Máximo de 2 traços.");
+        else if (cfg.sel.length < 3) cfg.sel.push(t.k);
+        else UI.toast("Máximo de 3 traços.");
         build();
       });
       tr.appendChild(b);
@@ -169,7 +205,7 @@ UI.create = function () {
       const lista = (cfg.sel && cfg.sel.length ? cfg.sel : tracos.slice(0, 1).map(t => t.k));
       const p = DATA.paises.find(x => x.k === cfg.pais);
       this.hideScreen();
-      newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista });
+      newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista, aparencia: cfg.aparencia, fertilidade: cfg.fertilidade });
       this.openTab = this.startTab(); this.sheet(this.openTab);
       this.tip("Clique em \"Envelhecer\" para passar um ano. Cada ano traz eventos e escolhas.");
     });
@@ -293,7 +329,7 @@ UI.vidas = function () {
   LEG.lives.forEach(v => {
     const d = document.createElement("div");
     d.className = "ribbon";
-    d.innerHTML = `<span class="re">${{ velhice: "🕊️", vigor: "🫥", acidente: "💥", crime: "⛓️", abandono: "🚪" }[v.causa] || "⚰️"}</span>
+    d.innerHTML = `<span class="re">${{ velhice: "🕊️", vigor: "🫥", acidente: "💥", crime: "⛓️", abandono: "🚪", crise: "🌑" }[v.causa] || "⚰️"}</span>
       <span><b>${esc(v.nome)}</b><small>${v.idade} anos · ${money(v.patrimonio)} · ${v.job || "sem carreira fixa"} · ${esc(v.pais)}${v.causa === "abandono" ? " · vida abandonada" : ""}</small></span>`;
     box.appendChild(d);
   });
@@ -316,7 +352,12 @@ UI.comoJogar = function () {
     ["❤️ Relacionamentos", "Cada pessoa tem uma barra de proximidade. Quem não recebe atenção esfria, some ou vai embora."],
     ["🏠 Dinheiro", "Imóveis valorizam, veículos derretem. Empréstimo cobra todo ano e credor leva o que você tem."],
     ["🕶️ Consequências", "Crime, dívida, traição e honestidade voltam depois em eventos. O jogo lembra do que você fez."],
-    ["💀 Fim", "Sem doenças: quem cai é a Saúde, a idade e os riscos que você escolheu. No fim vem o resumo e as faixas."],
+    ["👶 Dinheiro dos pais", "A partir dos 6 anos você pode pedir dinheiro aos pais — o valor depende da sua idade e da riqueza da família. Menores de 18 também podem pedir para eles pagarem aulas e cursos."],
+    ["🚨 Roubar por idade", "Travessuras leves a partir dos 10 anos, golpes de adolescente aos 14 e crime de verdade só depois dos 18. Ser pego criança chama os pais; menor leva medida socioeducativa."],
+    ["🧠 Mente e corpo", "Depressão, ansiedade, dependência química e identidade têm eventos próprios — com tratamento, recaída e ajuda de verdade (no mundo real, CVV 188). Doenças físicas não existem neste jogo."],
+    ["🌈 Quem você é", "Sexualidade e identidade de gênero podem ser descobertas e vividas no jogo, com reações da sua família. Nada disso muda quem você é — só como o mundo responde."],
+    ["🤖 Narrador", "O jogo tem momentos narrados offline. Em Outros → Narrador você pode configurar sua própria chave de IA (fica só no seu aparelho) para momentos extras escritos por ela."],
+    ["💀 Fim", "Quem cai é a Saúde, a idade, os riscos e as crises que você escolheu — nunca doença física. No fim vem o resumo e as faixas."],
     ["💾 Salvamento", "Tudo fica no armazenamento do navegador. Você pode fechar e voltar depois."]
   ];
   const body = this.show("");
