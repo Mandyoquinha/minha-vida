@@ -1,0 +1,343 @@
+/* ============================================================
+   18. Telas: menu, criação, morte, faixas, registro
+   ============================================================ */
+UI.confirm = function (titulo, corpo, onOk, rotulo) {
+  const ov = this.els.overlay;
+  this.dialog = true;
+  ov.classList.add("on");
+  ov.innerHTML = `<div class="veil"></div><div class="event">
+    <div class="ebanner"><span class="eemoji">❓</span><h3>${titulo}</h3><div class="tagline">Tem certeza?</div></div>
+    <div class="ebody"><div>${corpo}</div></div>
+    <div class="efoot btnrow"><button class="btn wide" id="cnNo">Cancelar</button>
+    <button class="btn primary wide" id="cnOk">${rotulo || "Confirmar"}</button></div></div>`;
+  $("#cnNo", ov).addEventListener("click", () => { if (this.openTab) this.sheet(this.openTab); else this.closeEvent(); });
+  $("#cnOk", ov).addEventListener("click", () => { this.closeEvent(); onOk(); this.renderAll(); persist(); });
+};
+
+UI.go = function (tab, ctx) { this.ctx = ctx; this.sheet(tab); };
+
+UI.menu = function () {
+  const itens = [
+    { i: "🏠", t: "Voltar para a vida", on: () => this.hideScreen() },
+    { i: "📊", t: "Prontuário da vida atual", on: () => { this.hideScreen(); this.sheet("pront"); } },
+    { i: "🎗️", t: "Faixas conquistadas", s: `${(LEG.unlocked || []).length}/${(DATA.faixas || []).length}`, on: () => this.faixas() },
+    { i: "⚰️", t: "Vidas anteriores", s: `${LEG.lives.length}`, on: () => this.vidas() },
+    { i: "📖", t: "Como jogar", on: () => this.comoJogar() },
+    { i: "🔄", t: "Começar outra vida", s: "A atual é salva no registro", on: () => this.confirm("Começar outra vida?", "A vida atual vai para o arquivo de vidas anteriores.", () => { arquivarViva(); this.hideScreen(); this.create(); }) },
+    { i: "🖥️", t: "Modo tela cheia", on: () => { const el = document.documentElement; if (!document.fullscreenElement) el.requestFullscreen && el.requestFullscreen(); else document.exitFullscreen(); } }
+  ];
+  this.show(`<div class="sec" style="margin-top:6px">Menu</div>`, "");
+  this.fillItems($("#scrBody"), itens);
+};
+
+UI.title = function () {
+  const sv = load(SAVE_KEY);
+  const tem = !!sv;
+  const itens = [
+    { i: "▶️", t: "Continuar", s: tem ? (sv.phase === "alive" ? `Retomar ${esc(sv.nome)}` : `O fim de ${esc(sv.nome)}`) : "Nenhuma vida salva ainda", disabled: !tem, on: () => this.resume() },
+    { i: "🌱", t: "Nova vida", s: "Um bebê, um país, zero controle", on: () => this.create() },
+    { i: "🎗️", t: "Faixas", s: `${(LEG.unlocked || []).length} de ${(DATA.faixas || []).length}`, on: () => this.faixas() },
+    { i: "⚰️", t: "Vidas anteriores", s: `${LEG.lives.length} registrada(s)`, disabled: !LEG.lives.length, on: () => this.vidas() },
+    { i: "📖", t: "Como jogar", on: () => this.comoJogar() }
+  ];
+  const body = this.show("");
+  body.innerHTML = `<div style="text-align:center;padding:34px 0 12px">
+      <div class="title-art">🧬</div>
+      <h1 class="bigtitle">MINHA VIDA</h1>
+      <div class="subtitle">simulador de vida</div>
+    </div>`;
+  const box = document.createElement("div");
+  box.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-top:6px";
+  body.appendChild(box);
+  itens.forEach(i => {
+    const b = this.mkBtn(i);
+    b.style.padding = "15px 16px";
+    box.appendChild(b);
+  });
+  const f = document.createElement("div");
+  f.className = "hint"; f.style.marginTop = "18px";
+  f.innerHTML = "Sem doenças, sem magia, sem segunda chance: só as escolhas e o tempo. Tudo é salvo no seu navegador.";
+  body.appendChild(f);
+};
+
+UI.create = function () {
+  const roll = () => ({
+    pais: pick(DATA.paises).k,
+    genero: chance(0.5) ? "m" : "f",
+    familia: weightedFamilia().k
+  });
+  let cfg = roll();
+  const tracosSorteados = () => some(DATA.traits, 3);
+  let tracos = tracosSorteados();
+  let nomeSugerido = null;
+
+  const build = () => {
+    const p = DATA.paises.find(x => x.k === cfg.pais);
+    const fam = DATA.familias.find(f => f.k === cfg.familia);
+    if (!nomeSugerido) nomeSugerido = makeName(p, cfg.genero);
+    const body = this.show("");
+    body.innerHTML = `<div class="sec">Começo de vida</div>
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <div class="avatar" style="width:56px;height:56px;flex:0 0 56px;font-size:28px">${cfg.genero === "m" ? "👦" : "👧"}</div>
+          <div style="flex:1"><div style="font-size:17px;font-weight:800">${esc(nomeSugerido)}</div>
+          <div style="font-size:12px;color:#8790c4">${p.bandeira} ${p.nome} · família ${fam.nome}</div></div>
+        </div>
+        <div class="genderpick">
+          <button data-g="m" class="${cfg.genero === "m" ? "on" : ""}"><span class="e">👦</span>Menino</button>
+          <button data-g="f" class="${cfg.genero === "f" ? "on" : ""}"><span class="e">👧</span>Menina</button>
+        </div>
+        <div class="kv mt14"><span>Sorte inicial</span><b>${fam.estrelas} ${fam.nome}</b></div>
+        <div class="kv"><span>Descrição</span><b style="font-weight:500;font-size:12px;color:#b9c0e8;text-align:right;max-width:60%">${fam.desc}</b></div>
+      </div>
+      <div class="sec">País de nascimento</div>
+      <div style="display:flex;gap:7px;overflow-x:auto;padding-bottom:6px" id="paisRow"></div>
+      <div class="sec">Nível da família</div>
+      <div style="display:flex;gap:7px;overflow-x:auto;padding-bottom:6px" id="famRow"></div>
+      <div class="sec">Traços de personalidade <small style="text-transform:none;letter-spacing:0;font-weight:500">(escolha até 2)</small></div>
+      <div id="trRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+      <div class="btnrow mt20"><button class="btn" id="reroll">🎲 Sortear tudo</button>
+        <button class="btn primary" style="flex:1" id="nascer">Nascer</button></div>`;
+
+    const pr = $("#paisRow", body);
+    DATA.paises.forEach(x => {
+      const b = document.createElement("button");
+      b.className = "opt"; b.style.cssText = "min-width:112px;flex:0 0 auto;padding:9px 11px";
+      b.innerHTML = `<span class="oi">${x.bandeira}</span><span class="ot" style="font-size:12px">${x.nome}</span>`;
+      if (x.k === cfg.pais) b.style.cssText += ";background:rgba(124,92,255,.28);border-color:#a48bff";
+      b.addEventListener("click", () => { cfg.pais = x.k; nomeSugerido = makeName(x, cfg.genero); build(); });
+      pr.appendChild(b);
+    });
+    const fr = $("#famRow", body);
+    DATA.familias.forEach(f => {
+      const b = document.createElement("button");
+      b.className = "opt"; b.style.cssText = "min-width:132px;flex:0 0 auto;padding:9px 11px";
+      b.innerHTML = `<span class="ot" style="font-size:12px">${f.nome}<small>${f.estrelas}</small></span>`;
+      if (f.k === cfg.familia) b.style.cssText += ";background:rgba(124,92,255,.28);border-color:#a48bff";
+      b.addEventListener("click", () => { cfg.familia = f.k; build(); });
+      fr.appendChild(b);
+    });
+    const tr = $("#trRow", body);
+    tracos.forEach(t => {
+      const b = document.createElement("button");
+      b.className = "opt"; b.style.padding = "10px";
+      const sel = cfg.sel && cfg.sel.includes(t.k);
+      b.innerHTML = `<span class="oi">${t.icone}</span><span class="ot" style="font-size:12.5px">${t.nome}<small>${t.desc}</small></span>${sel ? '<span class="or ok">✓</span>' : ""}`;
+      if (sel) b.style.cssText += ";background:rgba(47,212,196,.2);border-color:#2fd4c4";
+      b.addEventListener("click", () => {
+        cfg.sel = cfg.sel || [];
+        if (cfg.sel.includes(t.k)) cfg.sel = cfg.sel.filter(x => x !== t.k);
+        else if (cfg.sel.length < 2) cfg.sel.push(t.k);
+        else UI.toast("Máximo de 2 traços.");
+        build();
+      });
+      tr.appendChild(b);
+    });
+    const btnReroll = $("#reroll", body);
+    btnReroll.addEventListener("click", () => {
+      const sel = cfg.sel; cfg = roll(); cfg.sel = sel; tracos = tracosSorteados(); nomeSugerido = null; build();
+    });
+    $("#nascer", body).addEventListener("click", () => {
+      const lista = (cfg.sel && cfg.sel.length ? cfg.sel : tracos.slice(0, 1).map(t => t.k));
+      const p = DATA.paises.find(x => x.k === cfg.pais);
+      this.hideScreen();
+      newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista });
+      this.openTab = "occ"; this.sheet("occ");
+      this.tip("Clique em \"Envelhecer\" para passar um ano. Cada ano traz eventos e escolhas.");
+    });
+    $$(".genderpick button", body).forEach(b => b.addEventListener("click", () => {
+      cfg.genero = b.dataset.g; nomeSugerido = makeName(p, cfg.genero); build();
+    }));
+  };
+  build();
+};
+
+UI.avatarPara = function () {
+  const a = S.idade, m = S.genero === "m";
+  if (a < 2) return "👶"; if (a < 11) return m ? "👦" : "👧";
+  if (a < 18) return m ? "🧑" : "🧑"; if (a < 30) return m ? "👨" : "👩";
+  if (a < 50) return m ? "🧔" : "👩‍🦰"; if (a < 68) return m ? "👨‍🦳" : "👩‍🦳";
+  return m ? "🧓" : "👵";
+};
+
+UI.deathScreen = function () {
+  this.closeSheet();
+  S.avatar = "🪦";
+  this.renderAll();
+  const filhos = S.rels.filter(r => r.kind === "filho");
+  const novo = (LEG.unlocked || []).filter(k => !S.faixasAntes || !S.faixasAntes.includes(k));
+  const itens = [
+    { html: `<div class="death-hero"><div class="de">${S.causaMorte.icone}</div><h2>${esc(S.nome)}</h2>
+      <p>${S.causaMorte.texto}</p><p style="margin-top:6px;font-size:11.5px">${S.bandeira} ${S.paisNome} · ${S.anoNascimento}–${S.ano}</p></div>` },
+    { html: `<div class="summary">
+        <div><span>Idade</span><b>${S.idade} anos</b></div>
+        <div><span>Patrimônio</span><b>${money(netWorth())}</b></div>
+        <div><span>Carreira</span><b style="font-size:12.5px">${esc((S.melhorCargo || {}).nome || "sem carreira fixa")}</b></div>
+        <div><span>Fama</span><b>${fameLevel()}</b></div>
+        <div><span>Karma</span><b>${karmaLabel()}</b></div>
+        <div><span>Pessoas</span><b>${S.rels.filter(r => r.vivo).length} vivas</b></div>
+      </div>` },
+    { html: `<div class="grid2 mt14">${STAT_KEYS.map(k => `<div class="stat" style="background:rgba(255,255,255,.05)"><div class="lab">${STAT_META[k].icon} ${STAT_META[k].label}</div><div class="val">${Math.round(S.stats[k])}</div></div>`).join("")}</div>` }
+  ];
+  if (novo.length) itens.push({ html: `<div class="sec">🎗️ Faixas conquistadas nesta vida</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${novo.map(k => {
+      const f = (DATA.faixas || []).find(x => x.k === k) || { icone: "🎗️", nome: k };
+      return `<span class="chip">${f.icone} ${f.nome}</span>`;
+    }).join("")}</div>` });
+  if (filhos.length) itens.push({ sec: "🧬 Legado" }, {
+    i: "👶", t: "Renascer como " + esc(filhos[0].nome.split(" ")[0]), s: "Você herda parte do patrimônio e o sobrenome",
+    on: () => this.renascer(filhos[0])
+  });
+  itens.push({ sec: "⏭️" }, { i: "🌱", t: "Começar uma vida totalmente nova", s: "Outro país, outra família", on: () => this.create() });
+  itens.push({ i: "🎗️", t: "Ver faixas e vidas", on: () => this.faixas() });
+  const body = this.show("");
+  body.style.paddingTop = "16px";
+  this.fillItems(body, itens);
+};
+
+UI.renascer = function (filho) {
+  const herdou = Math.round(Math.max(0, netWorth()) * (S.flags.semTestamento ? 0.4 : 0.7));
+  const antes = {
+    nome: S.nome, idade: S.idade, genero: S.genero,
+    viuvo: S.rels.find(r => r.vivo && r.kind === "par"),
+    demais: S.rels.filter(r => r !== filho && !["par", "avó", "avô"].includes(r.kind)).map(r => ({ ...r, meta: { ...r.meta } }))
+  };
+  const pais = S.pais, fam = S.familia, tracos = some(DATA.traits.map(t => t.k), ri(1, 2));
+  this.hideScreen();
+  newLife({ pais, gender: filho.sexo === "homem" ? "m" : "f", familia: fam, nome: filho.nome, tracos });
+
+  S.money = Math.round(herdou * 0.35);
+  S.stats.smarts = clamp(S.stats.smarts + ri(-4, 10), 5, 99);
+  S.herancaGeracao = herdou;
+  S.rels = S.rels.filter(r => r.kind === "avó" || r.kind === "avô");
+
+  const viuvo = antes.viuvo;
+  let ocupado = null;
+  if (viuvo) {
+    const comoMae = viuvo.sexo === "mulher";
+    Object.assign(viuvo, { kind: comoMae ? "mae" : "pai", rotulo: comoMae ? "Mãe" : "Pai",
+      idade: Math.max(18, viuvo.idade), rel: clamp(60 + ri(0, 30), 0, 100), vivo: true, meta: {} });
+    S.rels.push(viuvo);
+    ocupado = comoMae ? "mae" : "pai";
+  }
+  const outro = S.rels.find(r => r.kind === "pai" || r.kind === "mae");
+  const ausente = ocupado === "mae" ? "pai" : "mae";
+  if (!S.rels.some(r => r.kind === ausente)) {
+    S.rels.push(mk(ausente, ausente === "pai" ? "Pai" : "Mãe", antes.nome, antes.idade, 70, antes.genero === "m" ? "homem" : "mulher"));
+  }
+  const morto = S.rels.find(r => r.kind === ausente);
+  if (morto) { morto.nome = antes.nome; morto.vivo = false; morto.idade = antes.idade; morto.meta.eraVoce = true; }
+  for (const r of antes.demais) {
+    if (["mae", "pai", "par"].includes(r.kind)) continue;
+    if (r.kind === "filho") { r.kind = r.sexo === "mulher" ? "irma" : "irmao"; r.rotulo = r.sexo === "mulher" ? "Irmã" : "Irmão"; r.idade = Math.max(1, r.idade - filho.idade); }
+    if (["irma", "irmao"].includes(r.kind)) r.idade = Math.max(1, r.idade - filho.idade);
+    if (r.kind === "amigo" && !r.vivo) continue;
+    S.rels.push(r);
+  }
+  log(`🧬 Você voltou como <b>${esc(S.nome)}</b>, filho(a) de ${esc((morto && morto.nome) || "alguém")} — a vida que você teve virou história de família. Herança da geração: <b>${money(herdou)}</b>.`, "age");
+  this.openTab = "occ"; this.sheet("occ");
+};
+
+UI.faixas = function () {
+  const body = this.show("");
+  body.innerHTML = `<div class="sec">🎗️ Faixas · ${(LEG.unlocked || []).length}/${(DATA.faixas || []).length}</div>
+    <div class="hint">Faixas são permanentes: ficam salvas no navegador entre uma vida e outra.</div>`;
+  const grid = document.createElement("div");
+  grid.style.cssText = "display:flex;flex-direction:column;gap:8px;margin-top:10px";
+  (DATA.faixas || []).forEach(f => {
+    const ok = (LEG.unlocked || []).includes(f.k);
+    const d = document.createElement("div");
+    d.className = "ribbon" + (ok ? "" : " locked");
+    d.innerHTML = `<span class="re">${ok ? f.icone : "🔒"}</span><span><b>${f.nome}</b><small>${f.desc}</small></span>`;
+    grid.appendChild(d);
+  });
+  body.appendChild(grid);
+  const voltar = this.mkBtn({ i: "↩️", t: "Voltar", on: () => S && S.phase === "alive" ? this.hideScreen() : this.title() });
+  voltar.style.marginTop = "14px"; body.appendChild(voltar);
+};
+
+UI.vidas = function () {
+  const body = this.show("");
+  body.innerHTML = `<div class="sec">⚰️ Vidas anteriores · ${LEG.lives.length}</div>`;
+  if (!LEG.lives.length) body.innerHTML += `<div class="empty">Nenhuma vida encerrada ainda.</div>`;
+  const box = document.createElement("div");
+  box.style.cssText = "display:flex;flex-direction:column;gap:8px";
+  LEG.lives.forEach(v => {
+    const d = document.createElement("div");
+    d.className = "ribbon";
+    d.innerHTML = `<span class="re">${{ velhice: "🕊️", vigor: "🫥", acidente: "💥", crime: "⛓️", abandono: "🚪" }[v.causa] || "⚰️"}</span>
+      <span><b>${esc(v.nome)}</b><small>${v.idade} anos · ${money(v.patrimonio)} · ${v.job || "sem carreira fixa"} · ${esc(v.pais)}${v.causa === "abandono" ? " · vida abandonada" : ""}</small></span>`;
+    box.appendChild(d);
+  });
+  body.appendChild(box);
+  const total = document.createElement("div");
+  total.className = "hint"; total.style.marginTop = "12px";
+  total.innerHTML = `Melhor idade: <b>${LEG.stats.best}</b> · mortes por velhice: <b>${LEG.stats.deaths.velhice || 0}</b> · total de vidas: <b>${LEG.stats.lives}</b>`;
+  body.appendChild(total);
+  const voltar = this.mkBtn({ i: "↩️", t: "Voltar", on: () => S && S.phase === "alive" ? this.hideScreen() : this.title() });
+  voltar.style.marginTop = "14px"; body.appendChild(voltar);
+};
+
+UI.comoJogar = function () {
+  const linhas = [
+    ["⏩ Passar do tempo", "Cada clique em <b>Envelhecer</b> é um ano: salário cai, contas chegam, as pessoas mudam e eventos aparecem."],
+    ["📊 Quatro atributos", "Felicidade, Vigor, Mente e Visual (0 a 100). Eles decidem vagas, casamentos, riscos e quanto tempo você vive."],
+    ["🎲 Riscos mostrados", "Botões com porcentagem são apostas calculadas com seus atributos. Sem porcentagem, a escolha é só escolha."],
+    ["🧠 Escolas e carreiras", "Estude para subir as notas, passe no vestibular, faça técnico ou faculdade. Carreiras exigem escolaridade e atributos."],
+    ["❤️ Relacionamentos", "Cada pessoa tem uma barra de proximidade. Quem não recebe atenção esfria, some ou vai embora."],
+    ["🏠 Dinheiro", "Imóveis valorizam, veículos derretem. Empréstimo cobra todo ano e credor leva o que você tem."],
+    ["🕶️ Consequências", "Crime, dívida, traição e honestidade voltam depois em eventos. O jogo lembra do que você fez."],
+    ["💀 Fim", "Sem doenças: quem cai é o Vigor, a idade e os riscos que você escolheu. No fim vem o resumo e as faixas."],
+    ["💾 Salvamento", "Tudo fica no armazenamento do navegador. Você pode fechar e voltar depois."]
+  ];
+  const body = this.show("");
+  body.innerHTML = `<div class="sec">📖 Como jogar</div>` + linhas.map(l => `<div class="card" style="padding:13px 15px">
+    <b style="font-size:14px">${l[0]}</b><div style="font-size:12.8px;color:#b9c0e8;line-height:1.5;margin-top:5px">${l[1]}</div></div>`).join("");
+  const v = this.mkBtn({ i: "↩️", t: "Voltar", on: () => S && S.phase === "alive" ? this.hideScreen() : this.title() });
+  v.style.marginTop = "10px"; body.appendChild(v);
+};
+
+UI.resume = function () {
+  const saved = load(SAVE_KEY);
+  if (!saved) return this.title();
+  S = garantir(saved);
+  this.hideScreen();
+  if (S.phase !== "alive") {
+    S.avatar = "🪦";
+    this.renderAll();
+    this.renderFeed();
+    return this.deathScreen();
+  }
+  S.avatar = this.avatarPara();
+  this.renderFeed();
+  this.renderAll();
+  this.openTab = "occ";
+  this.toast("💠 Vida retomada aos " + S.idade + " anos.");
+};
+
+/* ============================================================
+   19. Boot
+   ============================================================ */
+function boot() {
+  ANIM = (load(OPTS_KEY) || {}).anim !== false;
+  UI.init();
+  aplicarAnim();
+  const saved = load(SAVE_KEY);
+  if (saved && saved.phase === "alive") {
+    S = garantir(saved);
+    S.avatar = UI.avatarPara();
+    UI.renderAll();
+    UI.renderFeed();
+    UI.tip("Toque em uma aba para agir, ou envejeça para o próximo ano.");
+    persist();
+  } else {
+    S = null;
+    UI.els.btnAge.disabled = true;
+    UI.title();
+  }
+  window.addEventListener("beforeunload", persist);
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space" && S && S.phase === "alive" && !UI.els.overlay.classList.contains("on") && !UI.els.screen.classList.contains("on")) { e.preventDefault(); ageUp(); }
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
