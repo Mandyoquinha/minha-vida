@@ -88,7 +88,8 @@ PANELS.act = function () {
       }
     });
   }
-  return { titulo: "Atividades", sub: "Uma vez por ano, cada atividade", itens };
+  if (!itens.length) itens.push({ hint: `Você tem ${S.idade} ano(s): as primeiras atividades aparecem no próximo ano de vida.` });
+  return { titulo: "🎯 Atividades", sub: "Uma vez por ano, cada atividade", itens };
 };
 
 /* ---------------- CRIME ---------------- */

@@ -53,10 +53,11 @@ const UI = {
   renderTabs() {
     const tabs = [
       { k: "occ", i: "💼", t: "Ocupações" },
+      { k: "edu", i: "🎓", t: "Escola" },
       { k: "act", i: "🎯", t: "Atividades" },
       { k: "rel", i: "❤️", t: "Relações" },
       { k: "asset", i: "🏠", t: "Bens" },
-      { k: "more", i: "🌐", t: "Mundo" }
+      { k: "more", i: "🌐", t: "Outros" }
     ];
     this.els.tabbar.innerHTML = tabs.map(t => `<button class="tab ${this.tab === t.k ? "on" : ""}" data-tab="${t.k}">
         <span class="ti">${t.i}</span><span>${t.t}</span>${this.badge(t.k) ? '<span class="dot"></span>' : ""}</button>`).join("");
@@ -65,8 +66,16 @@ const UI = {
   badge(k) {
     if (k === "rel") return S.rels.some(r => r.vivo && r.rel < 15 && ["mae", "pai", "par", "filho"].includes(r.kind));
     if (k === "occ") return S.idade >= 16 && !S.job && S.edu.diploma >= 1;
+    if (k === "edu") {
+      const e = S.edu;
+      if (e.curso) return false;
+      if (S.idade >= 16 && e.diploma < 1 && !e.abandonou) return true;
+      return S.idade >= 18 && e.diploma >= 1 && e.diploma < 3;
+    }
     return false;
   },
+  /* criança abre a aba Escola; adulto abre Ocupações */
+  startTab() { return S && S.idade < 14 ? "edu" : "occ"; },
 
   /* ---------- feed ---------- */
   pushEntry(en) {

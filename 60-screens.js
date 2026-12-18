@@ -142,7 +142,7 @@ UI.create = function () {
       const p = DATA.paises.find(x => x.k === cfg.pais);
       this.hideScreen();
       newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista });
-      this.openTab = "occ"; this.sheet("occ");
+      this.openTab = this.startTab(); this.sheet(this.openTab);
       this.tip("Clique em \"Envelhecer\" para passar um ano. Cada ano traz eventos e escolhas.");
     });
     $$(".genderpick button", body).forEach(b => b.addEventListener("click", () => {
@@ -280,6 +280,7 @@ UI.vidas = function () {
 
 UI.comoJogar = function () {
   const linhas = [
+    ["🧭 As seis abas", "Cada coisa no seu lugar: <b>💼 Ocupações</b> (emprego e prisão), <b>🎓 Escola</b> (notas e diplomas), <b>🎯 Atividades</b>, <b>❤️ Relações</b>, <b>🏠 Bens</b> e <b>🌐 Outros</b> (mundo, fama, política, faixas e ajustes)."],
     ["⏩ Passar do tempo", "Cada clique em <b>Envelhecer</b> é um ano: salário cai, contas chegam, as pessoas mudam e eventos aparecem."],
     ["📊 As quatro barras", "<b>💪 Saúde</b>, <b>😄 Felicidade</b>, <b>🧠 Inteligência</b> e <b>✨ Aparência</b> vão de 0 a 100. Elas decidem vagas, casamentos, riscos e quanto tempo você vive."],
     ["🎲 Riscos mostrados", "Botões com porcentagem são apostas calculadas com seus atributos. Sem porcentagem, a escolha é só escolha."],
@@ -311,7 +312,7 @@ UI.resume = function () {
   S.avatar = this.avatarPara();
   this.renderFeed();
   this.renderAll();
-  this.openTab = "occ";
+  this.openTab = this.startTab();
   this.toast("💠 Vida retomada aos " + S.idade + " anos.");
 };
 

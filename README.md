@@ -58,6 +58,10 @@ segundo é só o arquivo de dois cliques no Desktop.
 
 ## Mecânicas principais
 
+- **Seis abas, uma coisa em cada uma.** 💼 Ocupações (emprego, jornada, colegas e prisão),
+  🎓 Escola (notas, Encceja, faculdade, técnico e pós), 🎯 Atividades, ❤️ Relações,
+  🏠 Bens (comprar, vender e empréstimo) e 🌐 Outros (país, fama, política, faixas,
+  vidas anteriores, desafios e ajustes). No celular a barra vira duas fileiras de três.
 - **Quatro barras** (0–100): 💪 Saúde, 😄 Felicidade, 🧠 Inteligência e ✨ Aparência. Elas
   abrem e fecham vagas, influenciam casamentos, calculam riscos e definem quanto tempo você vive.
 - **Riscos visíveis.** Botões com porcentagem são apostas calculadas a partir dos seus

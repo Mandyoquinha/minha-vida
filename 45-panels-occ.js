@@ -28,26 +28,7 @@ PANELS.occ = function () {
     };
   }
 
-  // ---- educação ----
-  if (S.idade < 19 || e.curso) {
-    itens.push({ sec: "📚 Educação" });
-    const rot = e.etapa === "pre" ? "Primeira infância" : e.etapa === "fund" ? "Ensino Fundamental" : e.etapa === "medio" ? "Ensino Médio" : e.curso ? "Cursando " + nomeCurso(e.curso) : e.diploma >= 3 ? "Diploma superior" : e.abandonou ? "Sem diploma" : "Formado no ensino médio";
-    itens.push({ i: "🎓", t: rot, s: `Notas: ${Math.round(e.notas)}/100 · ${e.reprovou ? e.reprovou + " reprovação(ões)" : "sem reprovações"}`, r: e.curso ? `${e.anosFeitos}/${((DATA.edu.cursos.concat(DATA.edu.tecnicos, DATA.edu.pos).find(c => c.k === e.curso) || {}).anos || 4)} anos` : "", disabled: true });
-    if (["pre", "fund", "medio", "fac", "tec", "pos"].includes(e.etapa))
-      itens.push({ i: "📖", t: "Estudar mais", s: "+Inteligência, +notas, -Felicidade", r: "1x/ano", disabled: !!ago("study"), on: studyHarder });
-    if (e.etapa === "medio" && S.idade >= 16)
-      itens.push({ i: "🚪", t: "Abandonar a escola", s: "Dá liberdade agora, fecha portas depois", r: "Irreversível", on: () => UI.confirm("Sair da escola aos " + S.idade + " anos?", "Você perde o diploma do ensino médio e várias carreiras.", () => { e.abandonou = true; e.etapa = "nenhuma"; log("🚪 Você largou a escola. Seus pais ficaram devastados.", "bad"); addStat("happy", 6); S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 18, 0, 100); }); UI.closeSheet(); }) });
-  } else {
-    itens.push({ sec: "📚 Educação" });
-    if (e.diploma < 1) itens.push({ i: "📝", t: "Fazer o Encceja (conclusão do ensino médio)", s: "Prova dura, custa taxa e tempo", r: money(450), disabled: !!ago("encceja") || !pay(450), on: () => { spend("encceja"); if (chance(0.35 + S.stats.smarts / 200)) { e.diploma = 1; e.etapa = "formado"; log("📝 <b>Aprovado no Encceja!</b> Diploma de ensino médio na mão.", "good"); addStat("happy", 12); } else log("📝 Você reprovou na prova. Tente de novo ano que vem.", "bad"); UI.closeSheet(); } });
-    if (e.diploma >= 1 && !e.curso && S.idade >= 18 && e.diploma < 3)
-      itens.push({ i: "🏛️", t: "Prestar faculdade", s: "Escolha um curso e o forma", r: "Vestibular", on: () => UI.go("fac") });
-    if (e.diploma >= 1 && !e.curso && S.idade >= 18 && e.diploma < 2)
-      itens.push({ i: "🛠️", t: "Curso técnico", s: "2 anos, mais barato e rápido", r: money(11000), on: () => UI.go("tec") });
-    if (e.diploma >= 3 && !e.curso)
-      itens.push({ i: "🔬", t: "Pós-graduação / especialização", s: "Destrava carreiras de topo", on: () => UI.go("pos") });
-    if (e.curso) itens.push({ i: "⏸️", t: "Trancar a matrícula", s: "Você perde o ano, mas para de pagar", r: "Custo alto", on: () => UI.confirm("Trancar " + nomeCurso(e.curso) + "?", "Anos feitos: " + e.anosFeitos + ". Recomeçar do zero.", () => { e.curso = null; e.anosFeitos = 0; e.etapa = "formado"; log("📕 Você trancou a matrícula.", "warn"); UI.closeSheet(); }) });
-  }
+  if (S.idade < 19 || e.curso) itens.push({ hint: "🎓 Notas, Encceja, vestibular e matrícula ficam na aba <b>🎓 Escola</b>." });
 
   // ---- trabalho atual ----
   if (S.job) {

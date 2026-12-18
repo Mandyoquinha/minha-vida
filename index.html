@@ -206,8 +206,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .btn-age:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
 
 /* ---------- abas ---------- */
-.tabbar{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(9,6,32,.72),rgba(14,8,44,.92))}
-.tab{padding:9px 2px 11px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--ink-3);transition:.16s;position:relative}
+.tabbar{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);background:linear-gradient(180deg,rgba(9,6,32,.72),rgba(14,8,44,.92))}
+.tab{padding:9px 2px 11px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--ink-3);transition:.16s;position:relative;text-align:center}
 .tab .ti{font-size:18px;line-height:1;padding:4px 10px;border-radius:14px;filter:grayscale(.6);opacity:.85;transition:.16s}
 .tab:hover{color:var(--ink-2)}
 .tab.on{color:#fff}
@@ -377,6 +377,10 @@ meter::-webkit-meter-bar,progress::-webkit-progress-bar{background:rgba(0,0,0,.3
   .sheet-body{padding:11px 12px 16px}
   .event .ebanner{padding:14px 15px 10px}
   .event .ebody{padding:12px 15px}
+  /* seis abas em duas fileiras de três: legível até em 320 px */
+  .tabbar{grid-template-columns:repeat(3,1fr)}
+  .tab{padding:5px 2px 8px;gap:2px}
+  .tab .ti{font-size:16px;padding:3px 9px}
 }
 /* aparelhos bem estreitos */
 @media (max-width:360px){
@@ -404,7 +408,7 @@ meter::-webkit-meter-bar,progress::-webkit-progress-bar{background:rgba(0,0,0,.3
   .entry{padding:7px 10px;font-size:12.8px;line-height:1.42}
   .agebar{padding:6px 13px 8px}
   .btn-age{padding:9px;font-size:13.5px;border-radius:var(--r-md)}
-  .tabbar{grid-template-columns:repeat(5,1fr)}
+  .tabbar{grid-template-columns:repeat(6,1fr)}
   .tab{padding:6px 2px 7px;font-size:9px}
   .tab .ti{font-size:16px}
   .sheet{max-height:94%}
@@ -1649,10 +1653,11 @@ const UI = {
   renderTabs() {
     const tabs = [
       { k: "occ", i: "💼", t: "Ocupações" },
+      { k: "edu", i: "🎓", t: "Escola" },
       { k: "act", i: "🎯", t: "Atividades" },
       { k: "rel", i: "❤️", t: "Relações" },
       { k: "asset", i: "🏠", t: "Bens" },
-      { k: "more", i: "🌐", t: "Mundo" }
+      { k: "more", i: "🌐", t: "Outros" }
     ];
     this.els.tabbar.innerHTML = tabs.map(t => `<button class="tab ${this.tab === t.k ? "on" : ""}" data-tab="${t.k}">
         <span class="ti">${t.i}</span><span>${t.t}</span>${this.badge(t.k) ? '<span class="dot"></span>' : ""}</button>`).join("");
@@ -1661,8 +1666,16 @@ const UI = {
   badge(k) {
     if (k === "rel") return S.rels.some(r => r.vivo && r.rel < 15 && ["mae", "pai", "par", "filho"].includes(r.kind));
     if (k === "occ") return S.idade >= 16 && !S.job && S.edu.diploma >= 1;
+    if (k === "edu") {
+      const e = S.edu;
+      if (e.curso) return false;
+      if (S.idade >= 16 && e.diploma < 1 && !e.abandonou) return true;
+      return S.idade >= 18 && e.diploma >= 1 && e.diploma < 3;
+    }
     return false;
   },
+  /* criança abre a aba Escola; adulto abre Ocupações */
+  startTab() { return S && S.idade < 14 ? "edu" : "occ"; },
 
   /* ---------- feed ---------- */
   pushEntry(en) {
@@ -1865,26 +1878,7 @@ PANELS.occ = function () {
     };
   }
 
-  // ---- educação ----
-  if (S.idade < 19 || e.curso) {
-    itens.push({ sec: "📚 Educação" });
-    const rot = e.etapa === "pre" ? "Primeira infância" : e.etapa === "fund" ? "Ensino Fundamental" : e.etapa === "medio" ? "Ensino Médio" : e.curso ? "Cursando " + nomeCurso(e.curso) : e.diploma >= 3 ? "Diploma superior" : e.abandonou ? "Sem diploma" : "Formado no ensino médio";
-    itens.push({ i: "🎓", t: rot, s: `Notas: ${Math.round(e.notas)}/100 · ${e.reprovou ? e.reprovou + " reprovação(ões)" : "sem reprovações"}`, r: e.curso ? `${e.anosFeitos}/${((DATA.edu.cursos.concat(DATA.edu.tecnicos, DATA.edu.pos).find(c => c.k === e.curso) || {}).anos || 4)} anos` : "", disabled: true });
-    if (["pre", "fund", "medio", "fac", "tec", "pos"].includes(e.etapa))
-      itens.push({ i: "📖", t: "Estudar mais", s: "+Inteligência, +notas, -Felicidade", r: "1x/ano", disabled: !!ago("study"), on: studyHarder });
-    if (e.etapa === "medio" && S.idade >= 16)
-      itens.push({ i: "🚪", t: "Abandonar a escola", s: "Dá liberdade agora, fecha portas depois", r: "Irreversível", on: () => UI.confirm("Sair da escola aos " + S.idade + " anos?", "Você perde o diploma do ensino médio e várias carreiras.", () => { e.abandonou = true; e.etapa = "nenhuma"; log("🚪 Você largou a escola. Seus pais ficaram devastados.", "bad"); addStat("happy", 6); S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 18, 0, 100); }); UI.closeSheet(); }) });
-  } else {
-    itens.push({ sec: "📚 Educação" });
-    if (e.diploma < 1) itens.push({ i: "📝", t: "Fazer o Encceja (conclusão do ensino médio)", s: "Prova dura, custa taxa e tempo", r: money(450), disabled: !!ago("encceja") || !pay(450), on: () => { spend("encceja"); if (chance(0.35 + S.stats.smarts / 200)) { e.diploma = 1; e.etapa = "formado"; log("📝 <b>Aprovado no Encceja!</b> Diploma de ensino médio na mão.", "good"); addStat("happy", 12); } else log("📝 Você reprovou na prova. Tente de novo ano que vem.", "bad"); UI.closeSheet(); } });
-    if (e.diploma >= 1 && !e.curso && S.idade >= 18 && e.diploma < 3)
-      itens.push({ i: "🏛️", t: "Prestar faculdade", s: "Escolha um curso e o forma", r: "Vestibular", on: () => UI.go("fac") });
-    if (e.diploma >= 1 && !e.curso && S.idade >= 18 && e.diploma < 2)
-      itens.push({ i: "🛠️", t: "Curso técnico", s: "2 anos, mais barato e rápido", r: money(11000), on: () => UI.go("tec") });
-    if (e.diploma >= 3 && !e.curso)
-      itens.push({ i: "🔬", t: "Pós-graduação / especialização", s: "Destrava carreiras de topo", on: () => UI.go("pos") });
-    if (e.curso) itens.push({ i: "⏸️", t: "Trancar a matrícula", s: "Você perde o ano, mas para de pagar", r: "Custo alto", on: () => UI.confirm("Trancar " + nomeCurso(e.curso) + "?", "Anos feitos: " + e.anosFeitos + ". Recomeçar do zero.", () => { e.curso = null; e.anosFeitos = 0; e.etapa = "formado"; log("📕 Você trancou a matrícula.", "warn"); UI.closeSheet(); }) });
-  }
+  if (S.idade < 19 || e.curso) itens.push({ hint: "🎓 Notas, Encceja, vestibular e matrícula ficam na aba <b>🎓 Escola</b>." });
 
   // ---- trabalho atual ----
   if (S.job) {
@@ -2136,7 +2130,8 @@ PANELS.act = function () {
       }
     });
   }
-  return { titulo: "Atividades", sub: "Uma vez por ano, cada atividade", itens };
+  if (!itens.length) itens.push({ hint: `Você tem ${S.idade} ano(s): as primeiras atividades aparecem no próximo ano de vida.` });
+  return { titulo: "🎯 Atividades", sub: "Uma vez por ano, cada atividade", itens };
 };
 
 /* ---------------- CRIME ---------------- */
@@ -2193,7 +2188,7 @@ PANELS.crime = function () {
 
 /* ============ 47-panels-edu.js ============ */
 /* ============================================================
-   11. Painéis de matrícula
+   11. Painel de escola e matrículas
    ============================================================ */
 function matricular(curso, tipo, lista) {
   const e = S.edu;
@@ -2205,6 +2200,37 @@ function matricular(curso, tipo, lista) {
   addStat("happy", 8);
   UI.closeSheet(); UI.renderAll(); persist();
 }
+
+PANELS.edu = function () {
+  const e = S.edu;
+  const itens = [];
+  const rot = e.etapa === "pre" ? "Primeira infância" : e.etapa === "fund" ? "Ensino Fundamental" : e.etapa === "medio" ? "Ensino Médio" : e.curso ? "Cursando " + nomeCurso(e.curso) : e.diploma >= 3 ? "Diploma superior" : e.abandonou ? "Sem diploma" : "Formado no ensino médio";
+  const anosCurso = e.curso ? ((DATA.edu.cursos.concat(DATA.edu.tecnicos, DATA.edu.pos).find(c => c.k === e.curso) || {}).anos || 4) : 0;
+
+  itens.push({ sec: "📚 Onde você está" });
+  itens.push({ i: "🎓", t: rot, s: `Notas: ${Math.round(e.notas)}/100 · ${e.reprovou ? e.reprovou + " reprovação(ões)" : "sem reprovações"}`, r: e.curso ? `${e.anosFeitos}/${anosCurso} anos` : "", disabled: true });
+
+  if (["pre", "fund", "medio", "fac", "tec", "pos"].includes(e.etapa)) {
+    itens.push({ sec: "📖 Rotina de estudo" });
+    itens.push({ i: "📖", t: "Estudar mais", s: "+Inteligência, +notas, -Felicidade", r: "1x/ano", disabled: !!ago("study"), on: studyHarder });
+    if (e.etapa === "medio" && S.idade >= 16)
+      itens.push({ i: "🚪", t: "Abandonar a escola", s: "Dá liberdade agora, fecha portas depois", r: "Irreversível", on: () => UI.confirm("Sair da escola aos " + S.idade + " anos?", "Você perde o diploma do ensino médio e várias carreiras.", () => { e.abandonou = true; e.etapa = "nenhuma"; log("🚪 Você largou a escola. Seus pais ficaram devastados.", "bad"); addStat("happy", 6); S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 18, 0, 100); }); UI.closeSheet(); }) });
+    if (e.curso)
+      itens.push({ i: "⏸️", t: "Trancar a matrícula", s: "Você perde o ano, mas para de pagar", r: "Custo alto", on: () => UI.confirm("Trancar " + nomeCurso(e.curso) + "?", "Anos feitos: " + e.anosFeitos + ". Recomeçar do zero.", () => { e.curso = null; e.anosFeitos = 0; e.etapa = "formado"; log("📕 Você trancou a matrícula.", "warn"); UI.closeSheet(); }) });
+  } else {
+    itens.push({ sec: "🎯 Próximo passo" });
+    if (e.diploma < 1) itens.push({ i: "📝", t: "Fazer o Encceja (conclusão do ensino médio)", s: "Prova dura, custa taxa e tempo", r: money(450), disabled: !!ago("encceja") || !pay(450), on: () => { spend("encceja"); if (chance(0.35 + S.stats.smarts / 200)) { e.diploma = 1; e.etapa = "formado"; log("📝 <b>Aprovado no Encceja!</b> Diploma de ensino médio na mão.", "good"); addStat("happy", 12); } else log("📝 Você reprovou na prova. Tente de novo ano que vem.", "bad"); UI.closeSheet(); } });
+    if (e.diploma >= 1 && !e.curso && S.idade >= 18 && e.diploma < 3)
+      itens.push({ i: "🏛️", t: "Prestar faculdade", s: "Escolha um curso e o forma", r: "Vestibular", on: () => UI.go("fac") });
+    if (e.diploma >= 1 && !e.curso && S.idade >= 18 && e.diploma < 2)
+      itens.push({ i: "🛠️", t: "Curso técnico", s: "2 anos, mais barato e rápido", r: money(11000), on: () => UI.go("tec") });
+    if (e.diploma >= 3 && !e.curso)
+      itens.push({ i: "🔬", t: "Pós-graduação / especialização", s: "Destrava carreiras de topo", on: () => UI.go("pos") });
+    itens.push({ hint: "Cada diploma abre vagas melhores em <b>💼 Ocupações</b>. Sem diploma sobra só serviço informal — e a ficha suja fecha o resto." });
+  }
+  if (S.prisao) itens.push({ hint: "🔒 Detento: estude pela biblioteca da cadeia na aba <b>💼 Ocupações</b>." });
+  return { titulo: "🎓 Escola", sub: `${S.idade} anos · ${rot}`, itens };
+};
 
 PANELS.fac = function () {
   const e = S.edu;
@@ -2470,7 +2496,7 @@ PANELS.emprestimo = function () {
   }) })) };
 };
 
-/* ---------------- MUNDO ---------------- */
+/* ---------------- OUTROS ---------------- */
 PANELS.more = function () {
   const itens = [];
   itens.push({ sec: "🧬 Você" });
@@ -2487,7 +2513,7 @@ PANELS.more = function () {
   itens.push({ sec: "⚙️ Sistema" });
   itens.push({ i: "🎬", t: "Animação e ritmo", s: "Desligue se o celular travar", r: "ajustar", on: () => UI.go("ajustes") });
   itens.push({ i: "🗑️", t: "Apagar tudo", s: "Remove saves e faixas", r: "perigo", rk: "no", on: () => UI.confirm("Apagar todo o progresso?", "Vidas, faixas e config. Não tem volta.", () => { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_KEY); localStorage.removeItem(OPTS_KEY); S = null; location.reload(); }) });
-  return { titulo: "Mundo", sub: `${S.ano} · ${S.paisNome} ${S.bandeira}`, itens };
+  return { titulo: "🌐 Outros", sub: `${S.ano} · ${S.paisNome} ${S.bandeira}`, itens };
 };
 
 PANELS.pront = function () {
@@ -3381,7 +3407,7 @@ UI.create = function () {
       const p = DATA.paises.find(x => x.k === cfg.pais);
       this.hideScreen();
       newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista });
-      this.openTab = "occ"; this.sheet("occ");
+      this.openTab = this.startTab(); this.sheet(this.openTab);
       this.tip("Clique em \"Envelhecer\" para passar um ano. Cada ano traz eventos e escolhas.");
     });
     $$(".genderpick button", body).forEach(b => b.addEventListener("click", () => {
@@ -3519,6 +3545,7 @@ UI.vidas = function () {
 
 UI.comoJogar = function () {
   const linhas = [
+    ["🧭 As seis abas", "Cada coisa no seu lugar: <b>💼 Ocupações</b> (emprego e prisão), <b>🎓 Escola</b> (notas e diplomas), <b>🎯 Atividades</b>, <b>❤️ Relações</b>, <b>🏠 Bens</b> e <b>🌐 Outros</b> (mundo, fama, política, faixas e ajustes)."],
     ["⏩ Passar do tempo", "Cada clique em <b>Envelhecer</b> é um ano: salário cai, contas chegam, as pessoas mudam e eventos aparecem."],
     ["📊 As quatro barras", "<b>💪 Saúde</b>, <b>😄 Felicidade</b>, <b>🧠 Inteligência</b> e <b>✨ Aparência</b> vão de 0 a 100. Elas decidem vagas, casamentos, riscos e quanto tempo você vive."],
     ["🎲 Riscos mostrados", "Botões com porcentagem são apostas calculadas com seus atributos. Sem porcentagem, a escolha é só escolha."],
@@ -3550,7 +3577,7 @@ UI.resume = function () {
   S.avatar = this.avatarPara();
   this.renderFeed();
   this.renderAll();
-  this.openTab = "occ";
+  this.openTab = this.startTab();
   this.toast("💠 Vida retomada aos " + S.idade + " anos.");
 };
 

@@ -211,7 +211,7 @@ PANELS.emprestimo = function () {
   }) })) };
 };
 
-/* ---------------- MUNDO ---------------- */
+/* ---------------- OUTROS ---------------- */
 PANELS.more = function () {
   const itens = [];
   itens.push({ sec: "🧬 Você" });
@@ -228,7 +228,7 @@ PANELS.more = function () {
   itens.push({ sec: "⚙️ Sistema" });
   itens.push({ i: "🎬", t: "Animação e ritmo", s: "Desligue se o celular travar", r: "ajustar", on: () => UI.go("ajustes") });
   itens.push({ i: "🗑️", t: "Apagar tudo", s: "Remove saves e faixas", r: "perigo", rk: "no", on: () => UI.confirm("Apagar todo o progresso?", "Vidas, faixas e config. Não tem volta.", () => { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(LEGACY_KEY); localStorage.removeItem(OPTS_KEY); S = null; location.reload(); }) });
-  return { titulo: "Mundo", sub: `${S.ano} · ${S.paisNome} ${S.bandeira}`, itens };
+  return { titulo: "🌐 Outros", sub: `${S.ano} · ${S.paisNome} ${S.bandeira}`, itens };
 };
 
 PANELS.pront = function () {
