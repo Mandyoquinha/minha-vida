@@ -112,7 +112,6 @@ DATA.carreiras = [
   { k: "escritor", nome: "Escritor(a)", icone: "✍️", cat: "Arte", edu: 0, sal: [1200, 90000], req: { smarts: 60 }, niveis: ["Contos na internet", "Livro independente", "Autor publicado", "Best-seller", "Imortal da academia"], w: 2, talento: "smarts" },
   { k: "chef", nome: "Chef de cozinha", icone: "👨‍🍳", cat: "Serviços", edu: 0, sal: [3000, 60000], req: { health: 45 }, niveis: ["Cozinheiro", "Sous chef", "Chef", "Restaurante próprio", "Estrela gastronômica"], w: 2, talento: "smarts" },
   { k: "empreendedor", nome: "Empreendedor(a)", icone: "🚀", cat: "Negócios", edu: 0, sal: [0, 250000], req: {}, niveis: ["Bico informal", "MEI", "Pequeno negócio", "Startup", "Império"], w: 2, talento: "smarts", variavel: true },
-  { k: "politico", nome: "Político(a)", icone: "🏛️", cat: "Serviço público", edu: 3, sal: [15000, 80000], req: { smarts: 60 }, niveis: ["Vereador(a)", "Deputado(a)", "Prefeito(a)", "Senador(a)", "Presidente"], w: 1, talento: "looks" },
   { k: "criminoso", nome: "Criminoso", icone: "🕶️", cat: "Crime", edu: 0, sal: [0, 120000], req: {}, niveis: ["Pequeno golpe", "Quadrilha", " Traficante médio", "Cabeça do esquema", "Chefão intocável"], w: 1, ilegal: true, risco: 0.12 }
 ];
 

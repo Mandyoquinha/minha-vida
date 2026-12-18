@@ -12,9 +12,8 @@ PANELS.occ = function () {
   const e = S.edu;
 
   if (S.prisao) {
-    return {
-      titulo: "🔒 Na prisão", sub: `${S.prisao.restante} ano(s) restante(s) de ${S.prisao.total}`,
-      itens: [
+    const celulas = (S.pessoas || []).filter(p => p.tag === "celula" && p.vivo);
+    const itensPrisao = [
         { sec: "Cumprindo pena" },
         { i: "🏋️", t: "Malhar no pátio", s: "+Saúde, +respeito dos detentos", r: "1x/ano", disabled: !!ago("prisaoGym"), on: () => { spend("prisaoGym"); addStat("health", ri(4, 8)); if (chance(0.2)) log("👊 Você ganhou respeito no bloco. Ninguém mais te incomoda.", "crime"); else log("🏋️ Treino pesado atrás das grades.", "warn"); UI.closeSheet(); } },
         { i: "📚", t: "Estudar na biblioteca da cadeia", s: "+Inteligência", r: "1x/ano", disabled: !!ago("prisaoStudy"), on: () => { spend("prisaoStudy"); addStat("smarts", ri(3, 7)); log("📖 Você terminou um curso pelo programa da prisão.", "school"); UI.closeSheet(); } },
@@ -24,7 +23,44 @@ PANELS.occ = function () {
           else { S.prisao.restante += 2; addStat("happy", -12); log("🚨 Pegaram você no corredor. <b>+2 anos</b> de pena.", "bad"); }
           UI.closeSheet(); } },
         { i: "✍️", t: "Trabalho interno", s: "Pouco dinheiro, mas o tempo rende", r: "1x/ano", disabled: !!ago("prisaoTrab"), on: () => { spend("prisaoTrab"); addMoney(600); addStat("happy", -2); addStat("smarts", 1); log("🧹 Você faxina os banheiros por migalhas e ganha dias de boa conduta.", "warn"); UI.closeSheet(); } }
-      ]
+    ];
+    if (S.julgamento) itensPrisao.push({ sec: "⚖️ Seu caso" }, { i: "⚖️", t: "Ver a ata do julgamento", s: "O que aconteceu e como foi defendido", r: "ata", on: () => UI.go("julgamento") });
+    if (!ago("apelacao" + S.ano)) {
+      itensPrisao.push({ i: "🏛️", t: "Apelação pelo defensor público", s: "Grátis, mas a chance é pequena", r: "1x/ano", on: () => {
+        spend("apelacao" + S.ano);
+        if (chance(0.18)) { S.prisao.restante = Math.max(0, S.prisao.restante - 1); log("🏛️ A apelação pública arrancou <b>1 ano</b> da pena. A fila andou — dessa vez.", "good"); }
+        else { log("🏛️ 'Negado e mantido.' O defensor público leu a decisão e o pátio ficou em silêncio.", "bad"); }
+        UI.closeSheet(); UI.renderAll(); persist();
+      } });
+      const custoApel = Math.round(40000 * S.custos);
+      itensPrisao.push({ i: "💼", t: "Contratar advogado de apelação", s: "Defesa de verdade contra a sentença", r: `~${money(custoApel)} · 1x/ano`, on: () => {
+        if (!pay(custoApel)) return UI.toast("O advogado de apelação custa " + money(custoApel) + ".");
+        spend("apelacao" + S.ano);
+        if (chance(0.45)) { const corta = ri(1, 2); S.prisao.restante = Math.max(0, S.prisao.restante - corta); log(`💼 O advogado particular desmontou pontos do processo: <b>-${corta} ano(s)</b> da pena.`, "good"); }
+        else log("💼 O dinheiro comprou uma defesa cara — e uma negativa educada. A pena segue intacta.", "bad");
+        UI.closeSheet(); UI.renderAll(); persist();
+      } });
+    }
+    if (celulas.length) {
+      itensPrisao.push({ sec: "🧱 Companhia de celula" });
+      for (const c of celulas) {
+        const pn = c.nome.split(" ")[0];
+        itensPrisao.push({ i: "🧱", t: pn, s: `${c.idade} anos · ${c.mem.favor > 0 ? "te deve um favor" : c.mem.rancor > 0 ? "guarda rancor de você" : "ainda te observa"}`, r: "conviver", disabled: !!ago("cela" + c.key), on: () => {
+          spend("cela" + c.key);
+          const acao = ri(1, 3);
+          if (acao === 1) { c.mem.favor++; addStat("happy", ri(2, 5)); log(`🧱 Você e ${esc(pn)} dividiram o fim de dia em conversa. Na cadeia, atenção vale mais que ouro.`, "good"); }
+          else if (acao === 2) { c.mem.favor += 2; addStat("happy", ri(3, 6)); log(`🧱 Você dividiu sua comida com ${esc(pn)}. Ele não esqueceu — e na celula, quem não esquece, protege.`, "love"); }
+          else {
+            if (chance(0.45)) { c.mem.rancor += 2; addStat("happy", -4); log(`🧱 Você provocou ${esc(pn)} no corredor. Ele guardou a frase — e guardou o rosto.`, "bad"); if (c.mem.rancor >= 3 && chance(0.5)) { inimigoDoNpc(c); log(`🩸 ${esc(pn)} virou seu inimigo formal — e a cadeia tem memória longa.`, "bad"); } }
+            else { addStat("happy", ri(2, 4)); log(`🧱 Você provocou ${esc(pn)} e ele riu. Briga de celula às vezes vira amizade de celula.`, "warn"); }
+          }
+          UI.closeSheet(); UI.renderAll(); persist();
+        } });
+      }
+    }
+    return {
+      titulo: "🔒 Na prisão", sub: `${S.prisao.restante} ano(s) restante(s) de ${S.prisao.total}`,
+      itens: itensPrisao
     };
   }
 
@@ -68,6 +104,18 @@ PANELS.occ = function () {
   } else {
     itens.push({ hint: "Você é novo demais para trabalhar. Foque nos estudos — e nos bicos a partir dos 14." });
   }
+  // ---- segundo emprego (só cabe se a jornada atual for curta) ----
+  if (S.job2) {
+    itens.push({ sec: "💪 Segundo emprego" });
+    itens.push({ i: S.job2.icone, t: S.job2.nome, s: `${money(S.job2.salario)}/mês · ${S.job2.hrs}h/semana extras · cai tudo junto no fim do ano`, r: "cansativo", disabled: true });
+    itens.push({ i: "🚪", t: "Abandonar o segundo emprego", s: "Descansa o corpo, perde a renda", on: () => UI.confirm("Abandonar o segundo emprego?", `Você deixa de receber ${money(S.job2.salario)}/mês — e o cansaço alivia.`, () => { log(`🚪 Você largou o ${S.job2.nome}. A semana respirou; o bolso, não.`, "warn"); S.job2 = null; UI.closeSheet(); }) });
+  } else if (S.job && S.job.hrs <= 40 && S.idade >= 16) {
+    itens.push({ sec: "💪 Segundo emprego" });
+    itens.push({ i: "💪", t: "Procurar um segundo emprego", s: "Sua jornada atual é curta — dá para somar renda (e cansaço)", r: "ver ofícios", on: () => UI.go("job2") });
+  } else if (S.job && S.job.hrs > 40 && S.idade >= 16) {
+    itens.push({ hint: "💪 Sua jornada já está cheia — sem tempo para um segundo emprego. Ajuste a jornada na aba ⏱️ se quiser abrir espaço." });
+  }
+
   return { titulo: "Ocupações", sub: `${S.idade} anos · patrimônio ${money(netWorth())}`, itens };
 };
 

@@ -94,7 +94,25 @@ EV({ id: "crise-suicida", min: 14, max: 90, w: 2, repeat: true, rep: 2, icone: "
     { t: "Ligar no 188 (CVV)", i: "📞", fx: () => { log("📞 A voz do outro lado não te apressou. Ficaram no telefone até a sua respiração acalmar. 'Você não está sozinho nessa' — e por hoje, era verdade.", "good"); return { ...S_(16, 4), flags: { pediuAjuda: true, criseSuperada: true, depressao: true } }; } },
     { t: "Ir ao pronto-socorro agora", i: "🏥", fx: () => { pay(Math.round(200 * S.custos)); log("🏥 A avaliação foi rápida e sem julgamento. Te deram acolhimento, encaminhamento e remédio para as noites. Você saiu de lá vivo — e isso já é vitória.", "good"); return { ...S_(14, 6), flags: { pediuAjuda: true, criseSuperada: true } }; } },
     { t: "Ligar para quem te ama", i: "🤝", fx: () => { const alv = S.rels.find(r => r.vivo && ["mae", "pai", "par", "amigo"].includes(r.kind)); if (alv) { alv.rel = clamp(alv.rel + 12, 0, 100); log(`🤝 Você ligou e disse a verdade para <b>${esc(alv.nome.split(" ")[0])}</b>. A pessoa veio te buscar. Vocês choraram junto e assistiram uma bobagem até o sono chegar.`, "love"); return { ...S_(18), flags: { pediuAjuda: true, criseSuperada: true } }; } log("🤝 Você ligou para um número que atendia rápido e ficou ouvindo a voz até dormir.", "warn"); return { ...S_(8), flags: { pediuAjuda: true } }; } },
-    { t: "Ficar em silêncio e aguentar sozinho", i: "🌑", chance: 0.25, attr: "happy", dc: 30, drama: (ok) => ok ? "🌑 Você aguentou — e essa foi a última vez que passou por isso sem pedir ajuda. Aprendeu o limite e nunca mais testou." : "🌑 Aquela noite foi a última que você tentou sozinho.", fx: () => ({ ...S_(6), flags: { criseSuperada: true } }), fail: () => ({ death: true, causa: "crise", deathText: "🌑 Aquela noite foi a última. Se você está passando por isso na vida real, ligue 188 (CVV) — gratuito, 24h. Você importa." }) }
+    { t: "Não procurar ajuda e aguentar sozinho", i: "🌑", chance: 0.75, attr: "happy", dc: 30,
+      drama: (ok) => ok ? "🌑 A noite foi longa — e você acordou. O corpo doeu, a casa acordou junto, e nada mais foi como antes." : "🌑 Aquela noite foi a última que você tentou sozinho. A casa acordou tarde demais.",
+      fx: () => {
+        addStat("health", -ri(15, 25));
+        flag("sequela", true);
+        flag("tentouSozinho", true);
+        const maisPerto = S.rels.filter(r => r.vivo && ["mae", "pai", "par", "irma", "irmao", "amigo"].includes(r.kind)).sort((a, b) => b.rel - a.rel)[0];
+        const pn = maisPerto ? maisPerto.nome.split(" ")[0] : "alguém da casa";
+        const reacoes = [
+          () => { if (maisPerto) maisPerto.rel = clamp(maisPerto.rel + 14, 0, 100); addStat("happy", 8); return `🤍 ${esc(pn)} cuidou de você sem dizer 'eu avisei' — trouxera comida, remédio e silêncio bom. A casa virou posto de recuperação.`; },
+          () => { if (maisPerto) maisPerto.rel = clamp(maisPerto.rel - 6, 0, 100); addStat("happy", -6); return `🚪 A casa ficou em silêncio por semanas. Ninguém comentou, ninguém tocou no assunto — e o silêncio pesava mais que qualquer bronca.`; },
+          () => { addStat("happy", -10); return `😤 Uma frase dura cortou a sala: 'você faz isso com a gente?'. Doeu porque vinha de quem te ama — e amor com raiva ainda é amor, só que ferido.`; },
+          () => { addStat("happy", -8); return `🕯️ A culpa virou móvel da casa: todos pisavam devagar, comiam juntos sem conversar e olhavam você como quem espera a próxima queda.`; },
+          () => { const amigo = S.rels.find(r => r.vivo && r.kind === "amigo"); if (amigo) amigo.rel = clamp(amigo.rel + 10, 0, 100); addStat("happy", 10); return `🤝 ${amigo ? esc(amigo.nome.split(" ")[0]) + " passou a ser sombra" : "Um amigo de longa data"}: apareceu sem ser chamado, dividiu a cama de fora e te lembrou, dia após dia, que você não é uma tarefa — é gente.`; }
+        ];
+        const texto = pick(reacoes)();
+        return { stats: { happy: -4 }, flags: { sequela: true, tentouSozinho: true }, text: `🌑 Você não aguentou sozinho — e acordou. Ficou a sequela, a conta do corpo e a casa reagindo do jeito de cada um. ${texto}`, k: "bad" };
+      },
+      fail: () => ({ death: true, causa: "crise", deathText: "🌑 Aquela noite foi a última. Se você está passando por isso na vida real, ligue 188 (CVV) — gratuito, 24h. Você importa." }) }
   ] });
 
 /* ---------------- sexualidade ---------------- */

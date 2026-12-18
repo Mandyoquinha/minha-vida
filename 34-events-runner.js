@@ -120,7 +120,7 @@ function pretendente(preferido) {
     meta: { looks, dinheiro: ri(0, 3) * 1000 * p.custos, casado: false, filhos: 0 }
   };
 }
-function crimePego() {
+function crimePego(crimeNome) {
   const leis = DATA.leisPorPais[S.pais] || { penaMul: 1, sonega: 0.1, notas: [] };
   /* criança: sem cadeia — os pais são chamados e a vergonha é da casa */
   if (S.idade < 14) {
@@ -132,29 +132,80 @@ function crimePego() {
     UI.closeSheet();
     return;
   }
-  const menor = S.idade < 18;
+  const crime = crimeNome || "um crime";
   const grave = S.job && S.job.ilegal ? ri(1, 6) : ri(1, 3);
-  const adv = S.money > 60000 * S.custos;
-  let anos = Math.max(1, Math.round(grave * leis.penaMul * (adv ? rf(0.4, 0.9) : rf(1, 2.2))));
-  if (menor) anos = 1;
-  /* em alguns países dá para "resolver" com propina ou brecha — com risco de piorar */
-  const escapat = chance(clamp(leis.sonega + (adv ? 0.22 : 0) - (S.registro ? 0.08 : 0), 0.02, 0.55));
-  if (escapat && !menor && chance(0.85)) {
-    const multa = Math.round(grave * 9000 * S.custos * leis.penaMul);
-    S.money = Math.max(-50000, S.money - multa);
-    log(`💸 Diferente do que você esperava, em <b>${S.paisNome}</b> deu para resolver: uma "multa administrativa" de <b>${money(multa)}</b> e um processo arquivado na gaveta. ${leis.notas[0] || ""}`, "warn");
-    addStat("happy", -6);
-    S.karma = clamp(S.karma - 4, 0, 100);
+  const nota = (leis.notas || []).length ? leis.notas[ri(0, leis.notas.length - 1)] : "";
+  const custoAdv = Math.round(60000 * S.custos * leis.penaMul);
+
+  const condenar = (anos, defesa, texto) => {
+    anos = Math.max(1, Math.round(anos));
+    S.registro = true;
+    S.job = null;
+    S.job2 = null;
+    S.prisao = { restante: anos, total: anos };
+    S.julgamento = { ano: S.ano, crime, defesa, anos, texto };
+    addStat("happy", -20);
+    S.karma = clamp(S.karma - 12, 0, 100);
+    garantirPessoas("celula", 4);
+    log(`⚖️ <b>${anos} ano(s) de prisão</b> por ${crime}. ${texto}`, "crime");
+    UI.renderAll(); persist();
+  };
+
+  /* menor de idade: medida socioeducativa curta, sem tribunal interativo */
+  if (S.idade < 18) {
+    condenar(1, "medida socioeducativa (menor de idade)", "Seus pais assinaram tudo em silêncio no carro de volta.");
     UI.closeSheet();
     return;
   }
-  log(menor
-    ? `🚨 A polícia te pegou. Menor de idade: <b>1 ano de medida socioeducativa</b>. Seus pais assinaram tudo em silêncio no carro de volta.`
-    : `🚨 A polícia te pegou. ${adv ? "Seu advogado caro trabalhou" : "Defensor público sem recursos"} — <b>${anos} ano(s) de prisão</b> nas leis de ${S.paisNome}. ${leis.notas[ri(0, (leis.notas || []).length - 1)] || ""}`, "crime");
-  addStat("happy", -20);
-  S.karma = clamp(S.karma - 12, 0, 100);
-  S.registro = true;
-  S.job = null;
-  S.prisao = { restante: anos, total: anos };
+
+  const ev = {
+    id: "julgamento", icone: "⚖️", titulo: "O tribunal de " + (S.cidade ? S.cidade.nome : S.paisNome),
+    texto: `Você foi preso(a) por <b>${crime}</b> em ${S.paisNome}, ${S.ano}. ${nota} A defesa é sua decisão — e cada caminho muda a pena.`,
+    opts: [
+      { t: "Advogado particular", i: "💼", s: `${money(custoAdv)} · defesa de verdade, pena menor`, custo: custoAdv, fx: () => {
+          pay(custoAdv);
+          condenar(grave * leis.penaMul * rf(0.4, 0.75), "advogado particular contratado", "A defesa montou tese, trouxe testemunha e o juiz caiu no argumento.");
+          return { stats: {} };
+        } },
+      { t: "Defensor público (grátis)", i: "🏛️", fx: () => {
+          condenar(grave * leis.penaMul * rf(0.8, 1.1), "defensor público", "O defensor fez o que deu — mas a fila é longa e a tese, curta.");
+          return { stats: {} };
+        } },
+      { t: "Tentar 'resolver' nos bastidores", i: "💸", chance: clamp(leis.sonega + 0.12 - (S.registro ? 0.05 : 0), 0.02, 0.5),
+        drama: (ok) => ok ? "💸 A brecha funcionou: o processo morreu na gaveta." : "💸 Quem você tentou subornar virou delator — e te entregou de graça.",
+        fx: () => {
+          const multa = Math.round(grave * 9000 * S.custos * leis.penaMul);
+          S.money = Math.max(-50000, S.money - multa);
+          S.registro = true;
+          S.karma = clamp(S.karma - 4, 0, 100);
+          S.julgamento = { ano: S.ano, crime, defesa: "'multa administrativa' nos bastidores", anos: 0, texto: `Processo arquivado na gaveta por <b>${money(multa)}</b>. Na ficha, o registro ficou.` };
+          addStat("happy", -6);
+          log(`💸 Deu para resolver sem cadeia: <b>${money(multa)}</b> e um processo arquivado. ${nota}`, "warn");
+          UI.renderAll(); persist();
+          return { stats: {} };
+        },
+        fail: () => {
+          condenar(grave * leis.penaMul * rf(1, 2.2) + 2, "tentativa de suborno fracassada", "O suborno vazou e virou agravante: a pena veio com juros.");
+          return { stats: {} };
+        } },
+      { t: "Charme no tribunal", i: "😏", s: "Só para maiores — abre portas e fecha portas", chance: () => clamp(0.25 + S.stats.looks / 300, 0.05, 0.6),
+        drama: (ok) => ok ? "😏 A sala inteira virou o seu lado: a pena caiu antes do martelo." : "😏 O charme virou escândalo — e escândalo virou pena extra.",
+        fx: () => {
+          condenar(grave * leis.penaMul * rf(0.5, 0.9), "charmê público no tribunal", "Você transformou a audiência em torcida — e a torcida pesou na sentença.");
+          return { stats: {} };
+        },
+        fail: () => {
+          condenar(grave * leis.penaMul * rf(1.1, 2.2) + 2, "charmê fracassado", "O escândalo tomou o noticiário — e o juiz, o lado oposto.");
+          return { stats: {} };
+        } },
+      { t: "Cooperar com a acusação", i: "📞", fx: () => {
+          flag("delator", true);
+          S.karma = clamp(S.karma - 15, 0, 100);
+          condenar(grave * leis.penaMul * rf(0.5, 1.1) * 0.5, "colaboração com a acusação", "Você entregou nomes — a pena encolheu, mas a rua parou de te chamar pelo nome.");
+          return { stats: {} };
+        } }
+    ]
+  };
   UI.closeSheet();
+  setTimeout(() => UI.event(ev, () => { UI.renderAll(); persist(); }), 40);
 }

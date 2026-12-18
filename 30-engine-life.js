@@ -67,9 +67,18 @@ function newLife(opts) {
     paisesVividos: [p.k], carreirasFeitas: [], melhorCargo: null,
     faixasAntes: (LEG.unlocked || []).slice(),
     desafio: null, prisao: null, fugitivo: false, registro: false,
+    doencas: [], dsts: [], kills: 0, mafia: null, julgamento: null,
+    poder: 0, titulo: null, job2: null, terapiaSessao: 0, generoId: "cis",
     semente: seed
   };
   S.flags.profEscolinha = pick(p.f || p.m);
+
+  const tituloNascer = rolarTitulo(fam, p, baseYear, gender);
+  if (tituloNascer) {
+    S.titulo = tituloNascer;
+    S.fame = clamp(S.fame + (tituloNascer.royal ? 25 : 12), 0, 100);
+    log(`${tituloNascer.icone} <b>Nobreza:</b> você nasceu <b>${tituloNascer.nome}</b>. ${tituloNascer.desc}`, "fame");
+  }
 
   // família
   const sob = S.nome.split(" ")[1] || "";
@@ -203,6 +212,9 @@ function ageUp() {
   mundoTick();
   npcTick();
   socialTick();
+  const morteDoenca = saudeTick();
+  if (morteDoenca) { annualBusy = false; return die("doenca", morteDoenca); }
+  job2Tick();
   if (S.idade < 35) S.netWorthBefore35 = Math.max(S.netWorthBefore35 || 0, netWorth());
   verificarFaixas();
 
@@ -223,6 +235,7 @@ function ageUp() {
   const marcos = marcoDoAno();
   if (marcos) fila.unshift(marcos);
   for (const ev of eventosDinamicosDoAno()) { if (fila.length < 3) fila.push(ev); }
+  for (const ev of eventosDeEpocaDoAno()) { if (fila.length < 4) fila.push(ev); }
 
   S.pending = fila.map(e => e.id);
   if (fila.length) {
@@ -389,6 +402,8 @@ function die(causa, detalhe) {
   else if (causa === "vigor") { icone = "🫥"; texto = detalhe || `O corpo chegou ao limite. Fim aos ${S.idade} anos.`; }
   else if (causa === "acidente") { icone = "💥"; texto = detalhe || `Um acidente acabou com tudo aos ${S.idade} anos.`; }
   else if (causa === "crime") { icone = "⛓️"; texto = detalhe || `A vida que você escolheu cobrou a conta aos ${S.idade} anos.`; }
+  else if (causa === "doenca") { icone = "🏥"; texto = detalhe || `Uma doença venceu a luta aos ${S.idade} anos.`; }
+  else if (causa === "assassinado") { icone = "🎯"; texto = detalhe || `Você foi assassinado(a) aos ${S.idade} anos.`; }
   else { icone = "⚰️"; texto = detalhe || `Morreu aos ${S.idade} anos.`; }
   S.causaMorte = { causa, texto, icone };
   log(`💀 ${texto}`, "bad");

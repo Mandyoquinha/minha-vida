@@ -57,7 +57,7 @@ UI.title = function () {
   });
   const f = document.createElement("div");
   f.className = "hint"; f.style.marginTop = "18px";
-  f.innerHTML = "<b>🔞 Conteúdo para maiores de 18:</b> drogas, bebida, saúde mental (depressão, ansiedade, dependência) e identidade são tratados com realismo e responsabilidade — sem doença física e sem detalhar métodos de suicídio. O resto é sua vida: escolhas, consequências e tempo. Seu progresso é salvo automaticamente neste navegador (Android ou computador).";
+  f.innerHTML = "<b>🔞 Conteúdo para maiores de 18:</b> drogas, bebida, saúde mental (depressão, ansiedade, dependência), doenças físicas, identidade e sexo são tratados com realismo e responsabilidade — sem detalhar métodos de suicídio. O resto é sua vida: escolhas, consequências e tempo. Seu progresso é salvo automaticamente neste navegador (Android ou computador).";
   body.appendChild(f);
 };
 
@@ -172,6 +172,7 @@ UI.create = function () {
   const tracosSorteados = () => some(DATA.traits, 3);
   let tracos = tracosSorteados();
   let nomeSugerido = null;
+  let nomeCustom = cfg.nomeCustom || "";
 
   const build = () => {
     const p = DATA.paises.find(x => x.k === cfg.pais);
@@ -187,8 +188,14 @@ UI.create = function () {
       <div class="card">
         <div class="row" style="margin-bottom:12px">
           <div class="avatar" style="width:56px;height:56px;flex:0 0 56px;font-size:28px">${cfg.genero === "m" ? "👦" : "👧"}</div>
-          <div style="flex:1"><div style="font-size:17px;font-weight:800">${esc(nomeSugerido)}</div>
-          <div style="font-size:12px;color:var(--ink-3)">${p.bandeira} ${p.nome} · família ${fam.nome}</div></div>
+          <div style="flex:1">
+            <div style="display:flex;gap:6px;align-items:center">
+              <input id="nomeInput" type="text" maxlength="28" value="${esc(nomeCustom)}" placeholder="${esc(nomeSugerido)}" style="flex:1;min-width:0;font-size:16px;font-weight:800;padding:8px 10px;border-radius:10px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;outline:none">
+              <button id="nomeDice" class="btn ghost" style="padding:8px 10px;flex:0 0 auto">🎲</button>
+            </div>
+            <div style="font-size:11.5px;color:var(--ink-3);margin-top:4px">Escreva seu nome — ou deixe em branco para usar o sugerido</div>
+            <div style="font-size:12px;color:var(--ink-3)">${p.bandeira} ${p.nome} · família ${fam.nome}</div>
+          </div>
         </div>
         <div class="genderpick">
           <button data-g="m" class="${cfg.genero === "m" ? "on" : ""}"><span class="e">👦</span>Menino</button>
@@ -298,15 +305,26 @@ UI.create = function () {
       build();
     }));
     $("#btnTraco", body).addEventListener("click", () => this.traitPicker(cfg, () => build()));
+    const nomeInp = $("#nomeInput", body);
+    if (nomeInp) {
+      nomeInp.addEventListener("input", () => { nomeCustom = nomeInp.value; });
+      $("#nomeDice", body).addEventListener("click", () => {
+        nomeCustom = "";
+        nomeSugerido = makeName(DATA.paises.find(x => x.k === cfg.pais), cfg.genero);
+        nomeInp.value = "";
+        nomeInp.placeholder = nomeSugerido;
+      });
+    }
     const btnReroll = $("#reroll", body);
     btnReroll.addEventListener("click", () => {
-      const sel = cfg.sel; cfg = roll(); cfg.sel = sel; tracos = tracosSorteados(); nomeSugerido = null; build();
+      const sel = cfg.sel; cfg = roll(); cfg.sel = sel; tracos = tracosSorteados(); nomeSugerido = null; nomeCustom = ""; build();
     });
     $("#nascer", body).addEventListener("click", () => {
       const lista = (cfg.sel && cfg.sel.length ? cfg.sel : tracos.slice(0, 1).map(t => t.k));
       const p = DATA.paises.find(x => x.k === cfg.pais);
+      const nomeFinal = nomeCustom && nomeCustom.trim() ? nomeCustom.trim() : nomeSugerido;
       this.hideScreen();
-      newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista, aparencia: cfg.aparencia, fertilidade: cfg.fertilidade, cidade: cfg.cidade, ano: cfg.ano, profPais: cfg.profPais, roupa: cfg.roupa, cabelo: cfg.cabelo });
+      newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeFinal, tracos: lista, aparencia: cfg.aparencia, fertilidade: cfg.fertilidade, cidade: cfg.cidade, ano: cfg.ano, profPais: cfg.profPais, roupa: cfg.roupa, cabelo: cfg.cabelo });
       this.openTab = this.startTab(); this.sheet(this.openTab);
       this.tip("Clique em \"Envelhecer\" para passar um ano. Cada ano traz eventos e escolhas.");
     });

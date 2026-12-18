@@ -296,16 +296,27 @@ PANELS.crime = function () {
             if (chance(0.2)) log("👀 Alguém te viu mais do que deveria.", "warn");
           } else {
             log(`${c.i} Algo deu errado. As sirenes chegaram rápido.`, "bad");
-            crimePego();
+            crimePego(c.t);
           }
           UI.closeSheet(); UI.renderAll(); persist();
         }
       });
     }
   }
-  if (flag("criminoso")) itens.push({ i: "🕴️", t: "Entrar para uma facção", s: "Você vira sócio, mas a organização cobra o dela", disabled: !!flag("faccao"), on: () => {
-    flag("faccao", true); addMoney(80000); S.karma = clamp(S.karma - 15, 0, 100);
-    log("🕴️ Você foi apresentado ao pessoal do bairro. Regra clara: nada é dito fora da sala.", "crime");
-    UI.closeSheet(); } });
+  if (S.mafia) {
+    itens.push({ sec: "🕴️ Sua organização" });
+    itens.push({ i: "🕴️", t: "Painel da família", s: `${DATA.mafia.niveis[S.mafia.nivel]} · ${S.mafia.feitos} feito(s) no caderno`, r: "abrir", on: () => UI.go("mafia") });
+  } else if (S.idade >= 18 && (flag("criminoso") || S.registro)) {
+    itens.push({ sec: "🕴️ A família" });
+    itens.push({ i: "🕴️", t: "Aceitar o convite da organização", s: "Dinheiro, proteção e cargos — a rua cobra lealdade em troca", r: "só uma vez", rk: "no", disabled: !!flag("faccao"), on: () => UI.confirm("Entrar para a família?", "Daqui em diante os pedidos chegam sozinhos: obedecer, recusar ou denunciar — e toda escolha tem dono. Recusar duas vezes cobra a falta.", () => { flag("faccao", true); entrarMafia(); UI.closeSheet(); }) });
+  }
+  if (S.idade >= 18 && (flag("criminoso") || S.registro || S.mafia)) {
+    itens.push({ sec: "🩸 Sangue e encomenda" });
+    const inimigosVivos = (S.rels || []).filter(r => r.vivo && r.kind === "inimigo");
+    if (inimigosVivos.length) {
+      for (const a of inimigosVivos) itens.push({ i: "🔪", t: "Resolver com " + a.nome.split(" ")[0], s: "Ele te feriu fundo — a rua espera uma resposta", r: "perigo real", rk: "no", on: () => UI.confirm("Resolver as contas?", "Contratar, fazer pessoalmente ou deixar para lá. Só uma das portas não volta.", () => resolverContas(a)) });
+    }
+    itens.push({ i: "🩸", t: "Aceitar uma encomenda", s: "Paga adiantado, paga no fim — ninguém pergunta nada", r: "crime gravíssimo", rk: "no", on: () => UI.confirm("Aceitar a encomenda?", "Um nome na foto, um envelope na mesa. O dinheiro é alto e a lembrança, permanente.", () => aceitarEncomenda()) });
+  }
   return { titulo: "🕶️ Vida criminosa", sub: "Risco de prisão, ficha suja e carreira bloqueada", itens };
 };
