@@ -8,6 +8,20 @@ function nomeCurso(k) { const c = DATA.edu.cursos.concat(DATA.edu.tecnicos, DATA
 function escolaTick() {
   const e = S.edu, a = S.idade;
 
+  /* Pobreza vs. lei: sem ensino obrigatório no país/ano, criança pobre muitas
+     vezes não chega à escolinha; quando a lei entra em vigor, ela volta. */
+  const obrigatoria = typeof escolaObrigatoriaAgora === "function" ? escolaObrigatoriaAgora() : true;
+  if (S.naoFreq && obrigatoria && a >= 6 && a < 15 && !e.abandonou) {
+    S.naoFreq = false;
+    if (e.etapa === "pre") { e.etapa = "fund"; e.anoInicio = a; }
+    log(`⚖️ A lei do ensino obrigatório chegou ao ${S.paisNome}: o fiscal bateu na porta, tomou sua mão — e você voltou para a escola.`, "school");
+  }
+  if (!S.naoFreq && !e.abandonou && !obrigatoria && S.familia === "pobre" && a >= 4 && a <= 8 && chance(0.75)) {
+    S.naoFreq = true;
+    log(`🏚️ Com pouco dinheiro em casa e sem lei de ensino obrigatório, você não chegou à escolinha. Aos 7, o trabalho entra na sua vida.`, "bad");
+  }
+  if (S.naoFreq) return;
+
   if (e.etapa === "pre" && a >= 3) {
     /* a escolinha deixa marcas: um resumo por ano, com nome de professora e colega */
     const prof = S.flags.profEscolinha || "Dona Lu";

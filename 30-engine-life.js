@@ -205,7 +205,7 @@ function ageUp() {
   driftTick();
   escolaTick();
   /* gera colegas fixos assim que a vida escolar começa — eles têm memória e agem sozinhos */
-  if (S.idade >= 2 && S.edu.etapa === "pre") garantirPessoas("escolinha", 3);
+  if (S.idade >= 2 && S.edu.etapa === "pre" && !S.naoFreq) garantirPessoas("escolinha", 3);
   if (S.idade >= 6 && ["fund", "medio"].includes(S.edu.etapa)) garantirPessoas("turma", S.idade < 15 ? 5 : 4);
   relsTick();
   bensTick();

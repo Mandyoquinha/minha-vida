@@ -1108,5 +1108,6 @@ function eventosDeEpocaDoAno() {
   if (S.titulo && chance(0.1)) out.push(evEcoTitulo());
   if (typeof revJanela === "function" && (S.influencia || 0) >= 55 && !S.flags.revolucaoFeita && !S.prisao && chance(0.4)) out.push(evRevolucao());
   if (typeof evVicios === "function") { const ev = evVicios(); if (ev) out.push(ev); }
+  if (typeof evTrabalhoInfantil === "function") { const ev = evTrabalhoInfantil(); if (ev) out.push(ev); }
   return out;
 }
