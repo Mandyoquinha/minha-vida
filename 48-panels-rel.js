@@ -691,8 +691,8 @@ const IA_CHAVE_EMBUTIDA = "";
 function aiCfg() {
   let c = {};
   try { c = JSON.parse(localStorage.getItem(AI_LS)) || {}; } catch (e) { c = {}; }
-  if (!c.url) c.url = "https://api.openai.com/v1/chat/completions";
-  if (!c.model) c.model = "gpt-4o-mini";
+  if (!c.url) c.url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+  if (!c.model) c.model = "gemini-2.5-flash";
   if (!c.key && IA_CHAVE_EMBUTIDA) c.key = IA_CHAVE_EMBUTIDA;
   return c;
 }
@@ -763,7 +763,7 @@ async function pedirMomentoIA() {
   const r = await fetch(c.url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
-    body: JSON.stringify({ model: c.model || "gpt-4o-mini", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\n" + diretrizIA() }], temperature: 1.0 })
+    body: JSON.stringify({ model: c.model || "gemini-2.5-flash", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\n" + diretrizIA() }], temperature: 1.0 })
   });
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
@@ -825,15 +825,15 @@ PANELS.ia = function () {
   const itens = [];
   itens.push({ hint: "A IA é <b>opcional</b>: o jogo inteiro funciona offline com o narrador local. Com a IA ligada, ela <b>memoriza sua vida</b> (pessoas, marcas, memórias) e cria <b>eventos novos e originais</b> a cada momento — nunca repete o tipo de pedido. Você pode gerar momentos sob demanda ou ligar os <b>momentos automáticos</b> (ela escreve surpresas sozinha depois de alguns aniversários). A chave de API fica salva <b>somente neste aparelho</b> (localStorage) — exceto se uma chave estiver embutida no código pelo dono do jogo." });
   itens.push({ html: `<div class="card" style="display:flex;flex-direction:column;gap:10px">
-    <label style="font-size:12px;color:var(--ink-3)">Endpoint (compatível com OpenAI)</label>
-    <input id="aiUrl" type="text" autocomplete="off" value="${esc(c.url || "https://api.openai.com/v1/chat/completions")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
-    <label style="font-size:12px;color:var(--ink-3)">Chave da API (sk-…)</label>
+    <label style="font-size:12px;color:var(--ink-3)">Endpoint (padrão: Google Gemini)</label>
+    <input id="aiUrl" type="text" autocomplete="off" value="${esc(c.url || "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
+    <label style="font-size:12px;color:var(--ink-3)">Chave da API (Gemini começa com AIza…)</label>
     <input id="aiKey" type="password" autocomplete="off" placeholder="Cole sua chave aqui" value="${esc(c.key || "")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
     <label style="font-size:12px;color:var(--ink-3)">Modelo</label>
-    <input id="aiModel" type="text" autocomplete="off" value="${esc(c.model || "gpt-4o-mini")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
+    <input id="aiModel" type="text" autocomplete="off" value="${esc(c.model || "gemini-2.5-flash")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
   </div>` });
   itens.push({ i: "💾", t: "Salvar configuração", s: aiAtiva() ? "IA ativa neste aparelho" : "Sem chave salva ainda", rk: aiAtiva() ? "ok" : "", on: () => {
-    const url = ($("#aiUrl") || {}).value || "", key = ($("#aiKey") || {}).value || "", model = ($("#aiModel") || {}).value || "gpt-4o-mini";
+    const url = ($("#aiUrl") || {}).value || "", key = ($("#aiKey") || {}).value || "", model = ($("#aiModel") || {}).value || "gemini-2.5-flash";
     if (!url.trim() || !key.trim()) { UI.toast("Preencha URL e chave."); return; }
     salvarAiCfg({ url: url.trim(), key: key.trim(), model: model.trim() });
     UI.toast("💾 Configuração salva neste aparelho."); UI.refresh();
