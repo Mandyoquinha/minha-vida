@@ -66,6 +66,13 @@ function garantir(s) {
   for (const k of STAT_KEYS) if (typeof s.stats[k] !== "number") s.stats[k] = 50;
   if (typeof s.fertilidade !== "number") s.fertilidade = 1;
   if (!s.sexualidade) s.sexualidade = "hetero";
+  if (s.cidade === undefined) s.cidade = null;
+  if (!s.roupa) s.roupa = "casual";
+  if (!s.cabelo) s.cabelo = "escuro";
+  if (!Array.isArray(s.pessoas)) s.pessoas = [];
+  if (!s.social || typeof s.social !== "object") s.social = { seguidores: 0, posts: [], ultimoPost: -99 };
+  if (!Array.isArray(s.social.posts)) s.social.posts = [];
+  if (!s.repAno || typeof s.repAno !== "object") s.repAno = {};
   if (!Array.isArray(LEG.lives)) LEG.lives = [];
   if (!Array.isArray(LEG.unlocked)) LEG.unlocked = [];
   if (!LEG.stats) LEG.stats = { lives: 0, best: 0, deaths: {} };

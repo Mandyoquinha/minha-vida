@@ -121,6 +121,7 @@ function pretendente(preferido) {
   };
 }
 function crimePego() {
+  const leis = DATA.leisPorPais[S.pais] || { penaMul: 1, sonega: 0.1, notas: [] };
   /* criança: sem cadeia — os pais são chamados e a vergonha é da casa */
   if (S.idade < 14) {
     log("🚨 Um guarda te abordou e te levou até a delegacia. Seus pais chegaram vermelhos de vergonha e te levaram para casa no ombro, como se você tivesse 3 anos de novo.", "crime");
@@ -134,11 +135,22 @@ function crimePego() {
   const menor = S.idade < 18;
   const grave = S.job && S.job.ilegal ? ri(1, 6) : ri(1, 3);
   const adv = S.money > 60000 * S.custos;
-  let anos = Math.max(1, Math.round(grave * (adv ? rf(0.4, 0.9) : rf(1, 2.2))));
+  let anos = Math.max(1, Math.round(grave * leis.penaMul * (adv ? rf(0.4, 0.9) : rf(1, 2.2))));
   if (menor) anos = 1;
+  /* em alguns países dá para "resolver" com propina ou brecha — com risco de piorar */
+  const escapat = chance(clamp(leis.sonega + (adv ? 0.22 : 0) - (S.registro ? 0.08 : 0), 0.02, 0.55));
+  if (escapat && !menor && chance(0.85)) {
+    const multa = Math.round(grave * 9000 * S.custos * leis.penaMul);
+    S.money = Math.max(-50000, S.money - multa);
+    log(`💸 Diferente do que você esperava, em <b>${S.paisNome}</b> deu para resolver: uma "multa administrativa" de <b>${money(multa)}</b> e um processo arquivado na gaveta. ${leis.notas[0] || ""}`, "warn");
+    addStat("happy", -6);
+    S.karma = clamp(S.karma - 4, 0, 100);
+    UI.closeSheet();
+    return;
+  }
   log(menor
     ? `🚨 A polícia te pegou. Menor de idade: <b>1 ano de medida socioeducativa</b>. Seus pais assinaram tudo em silêncio no carro de volta.`
-    : `🚨 A polícia te pegou. ${adv ? "Seu advogado caro trabalhou" : "Defensor público sem recursos"} — <b>${anos} ano(s) de prisão</b>.`, "crime");
+    : `🚨 A polícia te pegou. ${adv ? "Seu advogado caro trabalhou" : "Defensor público sem recursos"} — <b>${anos} ano(s) de prisão</b> nas leis de ${S.paisNome}. ${leis.notas[ri(0, (leis.notas || []).length - 1)] || ""}`, "crime");
   addStat("happy", -20);
   S.karma = clamp(S.karma - 12, 0, 100);
   S.registro = true;

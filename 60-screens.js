@@ -76,9 +76,22 @@ const FERTILIDADE_OPCOES = [
 UI.createPicker = function (tipo, cfg, aplicar) {
   const ov = this.els.overlay;
   const familias = DATA.familias.slice().sort((a, b) => a.riqueza - b.riqueza);
+  const cidades = (DATA.cidadesPorPais[cfg.pais] || []).map(c => ({ ...c }));
+  const anos = [{ k: null, nome: "Aleatório", icone: "🎲", desc: "Sorteado entre 1990 e 2016" }];
+  for (let y = 2026; y >= 1930; y--) {
+    const ev = (DATA.eventosMundo || []).find(x => x.a === y);
+    anos.push({ k: y, nome: String(y), icone: y <= 1950 ? "📻" : y <= 1980 ? "📺" : y <= 2000 ? "💾" : "📱", desc: ev ? ev.t : "Um ano qualquer — a história escolhe" });
+  }
+  const profs = [{ k: null, nome: "Sorteada", icone: "🎲", desc: "O destino distribui as profissões" }].concat(
+    (DATA.profPais || []).map(x => ({ k: x.k, nome: x.m.charAt(0).toUpperCase() + x.m.slice(1) + " / " + x.f, icone: "👨‍👩‍👧", desc: "Seus pais vão ter essa profissão" })));
   const listas = {
     pais: { dados: DATA.paises, titulo: "🌍 Escolha o país", sel: cfg.pais, ic: i => i.bandeira, desc: () => "Toque para nascer neste país" },
+    cidade: { dados: [{ k: null, nome: "Sorteada", i: "🎲", desc: "Uma cidade famosa deste país" }].concat(cidades), titulo: "🏙️ Cidade natal", sel: cfg.cidade || null, ic: i => i.i || "🏙️", desc: i => i.desc || "" },
     familia: { dados: familias, titulo: "💰 Escolha a riqueza da família", sel: cfg.familia, ic: i => i.estrelas, desc: i => i.desc },
+    ano: { dados: anos, titulo: "📅 Ano de nascimento", sel: cfg.ano || null, ic: i => i.icone, desc: i => i.desc },
+    profPais: { dados: profs, titulo: "👨‍👩‍👧 Profissão dos seus pais", sel: cfg.profPais || null, ic: i => i.icone, desc: i => i.desc },
+    roupa: { dados: [{ k: null, nome: "Sorteada", icone: "🎲", desc: "O primeiro look sai na sorte" }].concat(DATA.roupas || []), titulo: "👕 Roupa inicial", sel: cfg.roupa || null, ic: i => i.icone, desc: i => i.desc || "" },
+    cabelo: { dados: [{ k: null, nome: "Sorteada", icone: "🎲", desc: "Cabelo decidido pelo destino" }].concat(DATA.cabelos || []), titulo: "💇 Cabelo", sel: cfg.cabelo || null, ic: i => i.icone, desc: i => i.desc || "" },
     aparencia: { dados: APARENCIA_OPCOES, titulo: "✨ Beleza ao nascer", sel: cfg.aparencia || "sorteada", ic: i => i.icone, desc: i => i.desc },
     fertilidade: { dados: FERTILIDADE_OPCOES, titulo: "🌿 Fertilidade", sel: cfg.fertilidade || "aleatoria", ic: i => i.icone, desc: i => i.desc }
   };
@@ -112,12 +125,19 @@ UI.traitPicker = function (cfg, done) {
   ov.innerHTML = `<div class="picker"><div class="picker-sheet">
       <div class="picker-head"><h3>🧬 Todas as personalidades</h3><button class="iconbtn" id="pkClose">✕</button></div>
       <div class="hint" style="padding:0 14px 8px">Escolha até <b>3</b>. Elas mudam conversas, riscos, estudo, crime e a reação da família durante a vida toda.</div>
+      <div class="hint" id="pkAtrito" style="padding:0 14px 8px"></div>
       <div class="picker-list" id="pkList"></div>
       <div style="padding:12px 14px"><button class="btn primary wide" id="pkDone">Concluído</button></div>
     </div></div>`;
   const lista = $("#pkList", ov);
   const btnDone = $("#pkDone", ov);
-  const sync = () => { btnDone.textContent = `Concluído (${cfg.sel.length}/3)`; };
+  const sync = () => {
+    btnDone.textContent = `Concluído (${cfg.sel.length}/3)`;
+    const pares = DATA.tracosEmAtrito(cfg.sel);
+    $("#pkAtrito", ov).innerHTML = pares.length
+      ? `⚠️ <b>Em atrito entre si:</b> ${pares.map(p => p.txt).join(" ")} — dá para ser assim, mas o atrito tira felicidade todo ano e às vezes vira evento.`
+      : "";
+  };
   DATA.traits.forEach(t => {
     const b = document.createElement("button");
     const paint = () => {
@@ -144,6 +164,7 @@ UI.create = function () {
     pais: pick(DATA.paises).k,
     genero: chance(0.5) ? "m" : "f",
     familia: weightedFamilia().k,
+    cidade: null, ano: null, profPais: null, roupa: null, cabelo: null,
     aparencia: "sorteada",
     fertilidade: "aleatoria"
   });
@@ -155,6 +176,11 @@ UI.create = function () {
   const build = () => {
     const p = DATA.paises.find(x => x.k === cfg.pais);
     const fam = DATA.familias.find(f => f.k === cfg.familia);
+    const cidadeSel = (DATA.cidadesPorPais[cfg.pais] || []).find(c => c.k === cfg.cidade);
+    const profSel = (DATA.profPais || []).find(x => x.k === cfg.profPais);
+    const roupaSel = (DATA.roupas || []).find(r => r.k === cfg.roupa);
+    const cabeloSel = (DATA.cabelos || []).find(c => c.k === cfg.cabelo);
+    const anoEv = cfg.ano ? (DATA.eventosMundo || []).find(x => x.a === cfg.ano) : null;
     if (!nomeSugerido) nomeSugerido = makeName(p, cfg.genero);
     const body = this.show("");
     body.innerHTML = `<div class="sec">Começo de vida</div>
@@ -177,10 +203,28 @@ UI.create = function () {
         <span class="ot">${p.nome}<small>Toque para abrir a lista de países</small></span>
         <span class="oc">›</span>
       </button>
+      <div class="sec">Cidade natal</div>
+      <button class="pickbtn" id="btnCidade">
+        <span class="oi">${(cidadeSel && cidadeSel.i) || "🎲"}</span>
+        <span class="ot">${cidadeSel ? cidadeSel.nome : "Sorteada"}<small>${cidadeSel ? (cidadeSel.desc || "Uma cidade famosa do país") : `Toque para escolher entre as cidades de ${p.nome}`}</small></span>
+        <span class="oc">›</span>
+      </button>
+      <div class="sec">Ano de nascimento</div>
+      <button class="pickbtn" id="btnAno">
+        <span class="oi">${cfg.ano ? "📅" : "🎲"}</span>
+        <span class="ot">${cfg.ano || "Aleatório"}<small>${anoEv ? "Neste ano o mundo viveu: " + anoEv.t : "Toque para escolher entre 1930 e 2026"}</small></span>
+        <span class="oc">›</span>
+      </button>
       <div class="sec">Nível da família</div>
       <button class="pickbtn" id="btnFam">
         <span class="oi">${fam.estrelas}</span>
         <span class="ot">${fam.nome}<small>Toque para abrir a lista de riqueza</small></span>
+        <span class="oc">›</span>
+      </button>
+      <div class="sec">Profissão dos seus pais</div>
+      <button class="pickbtn" id="btnProf">
+        <span class="oi">👨‍👩‍👧</span>
+        <span class="ot">${profSel ? profSel.m + " / " + profSel.f : "Sorteada"}<small>Define a mesa do berço, o acesso e o tom da casa</small></span>
         <span class="oc">›</span>
       </button>
       <div class="sec">Beleza ao nascer</div>
@@ -195,6 +239,17 @@ UI.create = function () {
         <span class="ot">${(FERTILIDADE_OPCOES.find(o => o.k === cfg.fertilidade) || FERTILIDADE_OPCOES[0]).nome}<small>Decide a chance de ter filhos — ou o caminho da adoção</small></span>
         <span class="oc">›</span>
       </button>
+      <div class="sec">Estilo</div>
+      <button class="pickbtn" id="btnRoupa">
+        <span class="oi">${(roupaSel && roupaSel.icone) || "🎲"}</span>
+        <span class="ot">${roupaSel ? roupaSel.nome : "Roupa sorteada"}<small>${roupaSel ? roupaSel.desc : "Toque para escolher o estilo que o mundo vai te ver de manhã"}</small></span>
+        <span class="oc">›</span>
+      </button>
+      <button class="pickbtn" id="btnCabelo">
+        <span class="oi">${(cabeloSel && cabeloSel.icone) || "🎲"}</span>
+        <span class="ot">${cabeloSel ? cabeloSel.nome : "Cabelo sorteado"}<small>${cabeloSel ? cabeloSel.desc : "Toque para escolher o cabelo"}</small></span>
+        <span class="oc">›</span>
+      </button>
       <div class="sec">🧬 Personalidade</div>
       <button class="pickbtn" id="btnTraco">
         <span class="oi">🧬</span>
@@ -206,7 +261,28 @@ UI.create = function () {
 
     $("#btnPais", body).addEventListener("click", () => this.createPicker("pais", cfg, k => {
       cfg.pais = k;
+      cfg.cidade = null;
       nomeSugerido = makeName(DATA.paises.find(x => x.k === k), cfg.genero);
+      build();
+    }));
+    $("#btnCidade", body).addEventListener("click", () => this.createPicker("cidade", cfg, k => {
+      cfg.cidade = k;
+      build();
+    }));
+    $("#btnAno", body).addEventListener("click", () => this.createPicker("ano", cfg, k => {
+      cfg.ano = k;
+      build();
+    }));
+    $("#btnProf", body).addEventListener("click", () => this.createPicker("profPais", cfg, k => {
+      cfg.profPais = k;
+      build();
+    }));
+    $("#btnRoupa", body).addEventListener("click", () => this.createPicker("roupa", cfg, k => {
+      cfg.roupa = k;
+      build();
+    }));
+    $("#btnCabelo", body).addEventListener("click", () => this.createPicker("cabelo", cfg, k => {
+      cfg.cabelo = k;
       build();
     }));
     $("#btnFam", body).addEventListener("click", () => this.createPicker("familia", cfg, k => {
@@ -230,7 +306,7 @@ UI.create = function () {
       const lista = (cfg.sel && cfg.sel.length ? cfg.sel : tracos.slice(0, 1).map(t => t.k));
       const p = DATA.paises.find(x => x.k === cfg.pais);
       this.hideScreen();
-      newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista, aparencia: cfg.aparencia, fertilidade: cfg.fertilidade });
+      newLife({ pais: cfg.pais, gender: cfg.genero, familia: cfg.familia, nome: nomeSugerido, tracos: lista, aparencia: cfg.aparencia, fertilidade: cfg.fertilidade, cidade: cfg.cidade, ano: cfg.ano, profPais: cfg.profPais, roupa: cfg.roupa, cabelo: cfg.cabelo });
       this.openTab = this.startTab(); this.sheet(this.openTab);
       this.tip("Clique em \"Envelhecer\" para passar um ano. Cada ano traz eventos e escolhas.");
     });
@@ -242,10 +318,13 @@ UI.create = function () {
 };
 
 UI.avatarPara = function () {
-  const a = S.idade, m = S.genero === "m";
+  const a = S.idade, m = S.genero === "m", pelo = S.cabelo;
   if (a < 2) return "👶"; if (a < 11) return m ? "👦" : "👧";
-  if (a < 18) return m ? "🧑" : "🧑"; if (a < 30) return m ? "👨" : "👩";
-  if (a < 50) return m ? "🧔" : "👩‍🦰"; if (a < 68) return m ? "👨‍🦳" : "👩‍🦳";
+  if (a < 18) return "🧑";
+  const jovens = { loiro: m ? "👱" : "👱‍♀️", ruivo: m ? "👨‍🦰" : "👩‍🦰", cacheado: m ? "👨‍🦱" : "👩‍🦱", careca: "🧑‍🦲" };
+  if (a < 30) return jovens[pelo] || (m ? "👨" : "👩");
+  if (a < 50) return pelo === "careca" ? "🧑‍🦲" : m ? "🧔" : (jovens[pelo] || "👩‍🦰");
+  if (a < 68) return pelo === "careca" ? "🧑‍🦲" : m ? "👨‍🦳" : "👩‍🦳";
   return m ? "🧓" : "👵";
 };
 
@@ -369,12 +448,17 @@ UI.vidas = function () {
 
 UI.comoJogar = function () {
   const linhas = [
-    ["🧭 As seis abas", "Cada coisa no seu lugar: <b>💼 Ocupações</b> (emprego e prisão), <b>🎓 Escola</b> (notas e diplomas), <b>🎯 Atividades</b>, <b>❤️ Relações</b>, <b>🏠 Bens</b> e <b>🌐 Outros</b> (mundo, fama, política, faixas e ajustes)."],
+    ["🧭 As sete abas", "Cada coisa no seu lugar: <b>💼 Ocupações</b> (emprego e prisão), <b>🎓 Escola</b> (notas, diplomas e sua turma), <b>🎯 Atividades</b>, <b>❤️ Relações</b>, <b>📱 Social</b> (rede social), <b>🏠 Bens</b> e <b>🌐 Outros</b> (mundo, fama, política, faixas e ajustes)."],
     ["⏩ Passar do tempo", "Cada clique em <b>Envelhecer</b> é um ano: salário cai, contas chegam, as pessoas mudam e eventos aparecem."],
     ["📊 As quatro barras", "<b>💪 Saúde</b>, <b>😄 Felicidade</b>, <b>🧠 Inteligência</b> e <b>✨ Aparência</b> vão de 0 a 100. Elas decidem vagas, casamentos, riscos e quanto tempo você vive."],
     ["🎲 Riscos mostrados", "Botões com porcentagem são apostas calculadas com seus atributos. Sem porcentagem, a escolha é só escolha."],
     ["🧠 Escolas e carreiras", "Estude para subir as notas, passe no vestibular, faça técnico ou faculdade. Carreiras exigem escolaridade e atributos."],
-    ["❤️ Relacionamentos", "Cada pessoa tem uma barra de proximidade. Quem não recebe atenção esfria, some ou vai embora."],
+    ["❤️ Relacionamentos", "Cada pessoa tem uma barra de proximidade. Quem não recebe atenção esfria, some ou vai embora. As sociais podem repetir até 4x por ano — com efeito decrescente."],
+    ["👥 Colegas e memória", "Turma e escolinha têm alunos com nome, personalidade e <b>memória</b>. Puxar assunto cria amizades; zoar cria inimigos — e eles agem sozinhos no ano seguinte, com favores ou rancor."],
+    ["🐾 Pets", "Animais não conversam — e não deve ser diferente. Com pet dá para passear, brincar, treinar truques, alimentar, dormir junto e levar ao veterinário."],
+    ["⚖️ Leis do país", "Cada país tem sua justiça: pena mais dura ou branda, chance de resolver na gaveta com multa e regras próprias. Veja em <b>Outros → Leis</b>."],
+    ["🌍 Mundo e cidade", "Na criação você escolhe país, cidade famosa, ano de nascimento (1930–2026), profissão dos pais, roupa e cabelo. Cada ano traz eventos do mundo e da sua cidade."],
+    ["📱 Rede social", "Poste (até 4x por ano) e receba comentários de amigos, colegas e NPCs — ou de uma IA de verdade, se você configurar sua chave em Outros → Narrador."],
     ["🏠 Dinheiro", "Imóveis valorizam, veículos derretem. Empréstimo cobra todo ano e credor leva o que você tem."],
     ["🕶️ Consequências", "Crime, dívida, traição e honestidade voltam depois em eventos. O jogo lembra do que você fez."],
     ["👶 Dinheiro dos pais", "A partir dos 6 anos você pode pedir dinheiro aos pais — o valor depende da sua idade e da riqueza da família. Menores de 18 também podem pedir para eles pagarem aulas e cursos."],

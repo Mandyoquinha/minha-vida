@@ -74,6 +74,72 @@ PANELS.edu = function () {
       addStat("smarts", ri(2, 5) * g); addStat("happy", ri(2, 6));
       log(`📖 Você inventou a história de ${pick(["um crocodilo que cobrava pedágio em fruta", "uma lua feita de queijinho", "um trem que só parava em estação de sorvete", "uma menina que costurava nuvens"])} e a roda inteira pediu "outra vez". ${esc(nomeCrianca())} pediu para você contar de novo em casa.`, "school");
     });
+
+    /* os fixos da escolinha: crianças com nome, memória e interação */
+    garantirPessoas("escolinha", 3);
+    const criancas = (S.pessoas || []).filter(x => x.tag === "escolinha" && x.vivo).slice(0, 4);
+    if (criancas.length) {
+      itens.push({ hint: `🧒 Os fixos da turma: <b>${criancas.map(c => esc(c.nome.split(" ")[0])).join(", ")}</b>. Dá para fazer amizade — ou inimigos.` });
+      const relDo = n => S.rels.find(r => r.vivo && r.nome === n.nome);
+      const agirCri = (n, primeiro, k, ic, t, fx) => itens.push({
+        i: ic, t: t.replace("{n}", primeiro), s: fx.s, r: "1x/ano", disabled: !!ago(k + n.key),
+        on: () => { spend(k + n.key); fx.fn(n, primeiro); UI.refresh(); UI.renderAll(); persist(); }
+      });
+      for (const n of criancas) {
+        const primeiro = n.nome.split(" ")[0];
+        const rel = relDo(n);
+        if (rel) itens.push({ hint: `🧸 Você e <b>${esc(primeiro)}</b>: ${rel.rotulo} (laço ${Math.round(rel.rel)}).` });
+        agirCri(n, primeiro, "esc-brincar", "🤸", "Brincar junto com {n}", { s: "Pode virar amizade", fn: (n, p) => { if (chance(0.6 + (hasTrait("carisma") ? 0.1 : 0) - (hasTrait("timido") ? 0.15 : 0))) { if (relDo(n)) { relDo(n).rel = clamp(relDo(n).rel + ri(4, 9), 0, 100); n.mem.favor++; log(`🤸 Você e ${esc(p)} brinaram de ${pick(["pega-pega", "casinha", "esconde-esconde", "super-herói"])} e o laço cresceu.`, "love"); } else { amigoDoNpc(n); log(`🧸 Você e ${esc(p)} viraram amigos da escolinha — os pais já marcam de brincar juntos no fim de semana.`, "love"); } addStat("happy", ri(3, 6)); } else { n.mem.encontros++; addStat("happy", -2); log(`🤸 ${esc(p)} não deixou você entrar na brincadeira — disse que "já tem time". A ${esc(prof)} remixou os grupos.`, "warn"); } } });
+        agirCri(n, primeiro, "esc-dividir", "🍪", "Dividir o lanche com {n}", { s: "+Karma, simpatia", fn: (n, p) => { S.karma = clamp(S.karma + 4, 0, 100); n.mem.favor++; addStat("happy", ri(1, 4)); log(`🍪 Você dividiu seu lanche com ${esc(p)}. A ${esc(prof)} elogiou na frente da turma inteira.`, "good"); } });
+        agirCri(n, primeiro, "esc-brigar", "😤", "Brigar com {n} por causa de um brinquedo", { s: "Pode virar inimigo", fn: (n, p) => { if (chance(0.5)) { n.mem.rancor += 2; addStat("happy", -ri(2, 5)); if (n.mem.rancor >= 2 && !relDo(n)) { inimigoDoNpc(n); log(`😤 A briga pelo ${pick(["carrinho", "boneca", "bloco de montar"])} com ${esc(p)} virou inimizade oficial. As mães já se conhecem — e já se odeiam um pouquinho.`, "bad"); } else log(`😤 Você brigou com ${esc(p)} e saiu perdendo. A ${esc(prof)} separou os dois e ${esc(p)} guardou rancor.`, "warn"); } else { addStat("happy", 2); log(`😤 Você brigou com ${esc(p)}, mas riram juntos no fim — a ${esc(prof)} disse que "constrangedor ensina".`, "warn"); } } });
+      }
+    }
+  }
+
+  /* --------- sua turma: colegas com rosto, traço e memória --------- */
+  if (["fund", "medio", "fac", "tec", "pos"].includes(e.etapa) && S.idade >= 6 && !S.prisao) {
+    garantirPessoas("turma", S.idade < 15 ? 5 : 4);
+    const turma = (S.pessoas || []).filter(x => x.tag === "turma" && x.vivo).slice(0, 5);
+    itens.push({ sec: "👥 Sua turma" });
+    itens.push({ hint: "Seus colegas têm personalidade e <b>memória</b>. Cuide bem e viram aliados; irrita e algum vira inimigo — e guarda rancor no ano seguinte." });
+    const relDoT = n => S.rels.find(r => r.vivo && r.nome === n.nome);
+    for (const n of turma) {
+      const primeiro = n.nome.split(" ")[0];
+      const tr = DATA.traits.find(t => t.k === n.traco);
+      const rel = relDoT(n);
+      itens.push({ hint: `<b>${esc(primeiro)}</b> · ${n.prof}${tr ? ` · ${tr.icone} ${tr.nome}` : ""}${rel ? ` · ${rel.rotulo} (laço ${Math.round(rel.rel)})` : ""}` });
+      const A = (k, ic, t, s, fn) => itens.push({ i: ic, t, s, r: "1x/ano", disabled: !!ago(k + n.key), on: () => { spend(k + n.key); fn(n, primeiro); UI.refresh(); UI.renderAll(); persist(); } });
+      A("t-falar", "🗣️", "Puxar assunto", "Pode virar amizade", (n, p) => {
+        const ch = clamp(0.45 + (hasTrait("carisma") ? 0.12 : 0) - (hasTrait("timido") ? 0.18 : 0) + (S.stats.smarts - 50) / 300, 0.1, 0.9);
+        if (chance(ch)) {
+          const r = relDoT(n);
+          if (r && r.kind === "amigo") { r.rel = clamp(r.rel + ri(4, 9), 0, 100); n.mem.favor++; log(`🗣️ Você e ${esc(p)} conversaram sobre ${pick(["prova", "série", "treino", "fofoca da escola"])} e o laço cresceu.`, "love"); }
+          else if (r && r.kind === "inimigo") { log(`🗣️ Você tentou puxar assunto com ${esc(p)}. A resposta foi um "humph" — mas talvez seja o começo de uma trégua.`, "warn"); r.rel = clamp(r.rel + ri(2, 6), 0, 100); }
+          else { amigoDoNpc(n); log(`🗣️ Conversa boa com ${esc(p)} — vocês combinaram de sentar juntos na próxima aula. Virou amigo(a).`, "love"); }
+          addStat("happy", ri(2, 5));
+        } else { n.mem.encontros++; addStat("happy", -1); log(`🗣️ ${esc(p)} te respondeu com "ah, é?" e voltou pro celular. Sem tempo.`, "warn"); }
+      });
+      A("t-zoar", "😏", "Zoar na cara", "Engraçado… ou rancoroso", (n, p) => {
+        if (chance(0.45 + (hasTrait("atrevido") ? 0.1 : 0))) {
+          addStat("happy", ri(2, 4));
+          n.mem.rancor++;
+          if (n.mem.rancor >= 2 && !relDoT(n)) { inimigoDoNpc(n); log(`😏 Sua zoada com ${esc(p)} pegou fundo — e virou inimizade. ${esc(p)} agora te chama de "o/la palhaço(ça)" pro resto da vida.`, "bad"); }
+          else log(`😏 Você zoou ${esc(p)} e a turma riu. ${esc(p)} sorriu sem graça — mas guardou.`, "warn");
+        } else {
+          n.mem.rancor += 2; addStat("happy", -ri(2, 4));
+          if (!relDoT(n) && n.mem.rancor >= 2) { inimigoDoNpc(n); log(`😏 A zoada com ${esc(p)} saiu pela culatra: ${esc(p)} retrucou na frente de todo mundo e a inimizade começou ali.`, "bad"); }
+          else log(`😏 ${esc(p)} retrucou e desmontou você. A turma respeitou o retruque — e o rancor também.`, "warn");
+        }
+      });
+      A("t-sair", "🎉", "Convidar para sair", "Amizade se constrói fora da sala", (n, p) => {
+        const ch = clamp(0.4 + (hasTrait("carisma") ? 0.1 : 0) + (relDoT(n) && relDoT(n).kind === "amigo" ? 0.2 : 0), 0.1, 0.9);
+        if (chance(ch)) {
+          n.mem.favor += 2; addStat("happy", ri(3, 6));
+          if (n.mem.favor >= 2 && !relDoT(n)) { amigoDoNpc(n); log(`🎉 Você e ${esc(p)} saíram para ${pick(["comer pizza", "jogar boliche", "ver filme", "ir ao fliperama"])} e viraram amigos de verdade — fora da sala.`, "love"); }
+          else log(`🎉 Passeio com ${esc(p)}. Risada garantida e a amizade ganhando raiz.`, "good");
+        } else { n.mem.encontros++; addStat("happy", -2); log(`🎉 ${esc(p)} disse que "não dá esse ano" — e talvez nem desse. Mas convites repetem, e a insistência educada conta pontos.`, "warn"); }
+      });
+    }
   }
 
   if (S.idade >= 4 && ["pre", "fund", "medio", "fac", "tec", "pos"].includes(e.etapa)) {

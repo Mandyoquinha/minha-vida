@@ -179,6 +179,19 @@ function relsTick() {
   for (const r of S.rels) {
     if (!r.vivo) continue;
     r.idade++;
+    if (r.kind === "pet") {
+      r.rel = clamp(r.rel - ri(0, 1) + (hasTrait("gentil") ? 1 : 0), 0, 100);
+      continue;
+    }
+    if (r.kind === "inimigo") {
+      r.rel = clamp(r.rel - ri(1, 3), 0, 100);
+      if (r.rel < 30 && chance(0.18)) {
+        const o_que = ri(1, 2);
+        if (o_que === 1) { addStat("happy", -ri(3, 7)); log(`😒 <b>${esc(r.nome.split(" ")[0])}</b> te atrapalhou nas costas: ${pick(["uma mentira contada com convicção", "algo seu jogado fora 'sem querer'", "uma fofoca na hora certa"])}. Inimizade tem esses custos.`, "bad"); }
+        else { const v = Math.round(ri(100, 2000) * S.custos); if (S.money > v) { addMoney(-v); log(`😒 <b>${esc(r.nome.split(" ")[0])}</b> se vingou no seu bolso: ${money(v)} a menos — e nenhum recibo.`, "bad"); } }
+      }
+      continue;
+    }
     if (r.kind !== "par" && r.kind !== "amigo") r.rel = clamp(r.rel - (r.rel > 60 ? 1 : 2) + (S.ger > 0.7 ? 1 : 0), 0, 100);
     else r.rel = clamp(r.rel - ri(0, 4) + (r.meta.mesmoTeto ? 2 : 0), 0, 100);
     if (hasTrait("gentil")) r.rel = clamp(r.rel + 1, 0, 100);
@@ -263,5 +276,119 @@ function bensTick() {
       log(`🏚️ Os credores levaram seu <b>${b.nome}</b>: ${money(cobrado)} abatidos da sua dívida.`, "bad");
       addStat("happy", -14);
     }
+  }
+}
+
+/* ---------------- ATRITO ENTRE TRAÇOS ---------------- */
+function atritoTick() {
+  const pares = DATA.tracosEmAtrito(S.tracos || []);
+  if (!pares.length) return;
+  addStat("happy", -ri(0, 2));
+  if (chance(0.3)) log("⚡ " + pick(pares).txt + " Hoje as duas partes brigaram pelo controle do volante.", "warn");
+}
+
+/* ---------------- MUNDO: acontecimentos do ano ---------------- */
+function mundoTick() {
+  const m = DATA.eventosMundo.find(e => e.a === S.ano);
+  if (m && S.idade >= 1) log(`${m.i} <b>No mundo, em ${S.ano}:</b> ${m.t}`, "school");
+  else if (S.ano % 10 === 0 && S.idade >= 5 && chance(0.5)) {
+    const era = (DATA.eventosEras[S.pais] || []).find(e => S.ano >= e.de && S.ano <= e.ate);
+    if (era) log(`${era.i} <b>${S.paisNome}, por volta de ${S.ano}:</b> ${era.t}`, "school");
+  }
+}
+
+/* ---------------- NPCs: gente comum com memória e vida própria ---------------- */
+function novaPessoa(tag) {
+  const p = DATA.paises.find(x => x.k === S.pais) || DATA.paises[0];
+  const sexo = chance(0.5) ? "mulher" : "homem";
+  const pool = (sexo === "mulher" ? p.f : p.m) || p.m;
+  const emUso = new Set([...(S.pessoas || []).map(x => String(x.nome).split(" ")[0]), ...(S.rels || []).map(r => String(r.nome).split(" ")[0])]);
+  let primeiro = pick(pool);
+  for (let i = 0; i < 8 && emUso.has(primeiro); i++) primeiro = pick(pool);
+  return {
+    key: "npc_" + Math.floor(rnd() * 1000000),
+    nome: primeiro + " " + pick(p.sob),
+    sexo, idade: Math.max(1, S.idade + ri(-3, 3)),
+    prof: sexo === "mulher" ? pick(DATA.ocupasMae) : pick(DATA.ocupasPai),
+    traco: pick(DATA.traits).k, tag: tag || "encontro",
+    mem: { favor: 0, rancor: 0, encontros: 0 },
+    vivo: true
+  };
+}
+function garantirPessoas(tag, qtd) {
+  S.pessoas = S.pessoas || [];
+  const tem = S.pessoas.filter(x => x.tag === tag && x.vivo).length;
+  for (let i = tem; i < qtd; i++) S.pessoas.push(novaPessoa(tag));
+}
+function amigoDoNpc(n) {
+  const r = mk("amigo", "Amigo(a)", n.nome, n.idade, 45 + ri(0, 30), n.sexo);
+  r.meta.npcKey = n.key;
+  S.rels.push(r);
+  n.mem.encontros++; n.mem.favor++;
+  return r;
+}
+function inimigoDoNpc(n) {
+  const r = mk("inimigo", "Inimigo", n.nome, n.idade, 60 + ri(0, 25), n.sexo);
+  r.meta.npcKey = n.key;
+  S.rels.push(r);
+  n.mem.encontros++; n.mem.rancor++;
+  return r;
+}
+function npcTick() {
+  S.pessoas = S.pessoas || [];
+  let agiu = 0;
+  for (const n of S.pessoas) {
+    if (!n.vivo) continue;
+    n.idade++;
+    if (n.idade > 104 && chance(0.3)) { n.vivo = false; continue; }
+    if (S.idade < 4 || agiu >= 2) continue;
+    const pnome = esc(n.nome.split(" ")[0]);
+    if (n.mem.favor >= 2 && chance(0.22)) {
+      agiu++; n.mem.favor = 0; n.mem.encontros++;
+      if (chance(0.5)) {
+        const v = Math.round(ri(200, 3500) * S.custos);
+        addMoney(v);
+        log(`🤝 <b>${pnome}</b> lembrou de uma vez em que você foi legal e apareceu com ${pick(["uma marmita a mais", "um desconto honesto", "uma dica de emprego", "um favor antigo"])}: ${money(v)} na sua conta.`, "good");
+      } else {
+        addStat("happy", ri(4, 9));
+        log(`🤝 <b>${pnome}</b> apareceu do nada só para perguntar como você está. Tem gente que lembra — e isso vale ouro.`, "love");
+      }
+    } else if (n.mem.rancor >= 2 && chance(0.18)) {
+      agiu++; n.mem.rancor = 0; n.mem.encontros++;
+      const o_que = ri(1, 3);
+      if (o_que === 1) {
+        addStat("happy", -ri(4, 9)); S.fame = clamp(S.fame - 1, 0, 100);
+        log(`😒 <b>${pnome}</b> não esqueceu de uma briga antiga e espalhou uma versão torta de você para todo mundo. A fofoca circula — e gruda.`, "bad");
+      } else if (o_que === 2) {
+        const v = Math.round(ri(150, 2500) * S.custos);
+        if (S.money > v) { addMoney(-v); log(`😒 <b>${pnome}</b> se vingou de um jeito barato: ${money(v)} a menos na sua conta — e nenhum recibo.`, "bad"); }
+        else { addStat("happy", -5); log(`😒 <b>${pnome}</b> te atrapalhou onde podia: uma fofoca no seu trabalho e um clima pesado por semanas.`, "bad"); }
+      } else {
+        addStat("happy", -ri(3, 7));
+        log(`😒 <b>${pnome}</b> te ignorou na rua com alguém por perto. A indiferença de quem já te julgou como inimigo pesa.`, "warn");
+      }
+    }
+  }
+}
+
+/* ---------------- REDE SOCIAL ---------------- */
+function socialTick() {
+  const so = S.social; if (!so || S.idade < 12) return;
+  const postsRecentes = so.posts.filter(x => S.ano - x.ano <= 2).length;
+  let delta = Math.round(S.fame / 30) + postsRecentes * ri(0, 3) - 1;
+  if (hasTrait("carisma")) delta += 1;
+  so.seguidores = Math.max(0, so.seguidores + delta + ri(-2, 2));
+  if (postsRecentes >= 2 && chance(0.25)) {
+    const viral = ri(50, 800);
+    so.seguidores += viral;
+    S.fame = clamp(S.fame + 2, 0, 100);
+    addStat("happy", ri(3, 8));
+    log(`📱 Um dos seus posts explodiu: <b>+${viral}</b> seguidores do nada. Desconhecidos comentando a sua vida — de novo.`, "good");
+  }
+  if (so.posts.length && chance(0.5)) {
+    const p = pick(so.posts.slice(-3));
+    p.comentarios = p.comentarios || [];
+    p.comentarios.push(comentarioLocal(p));
+    p.comentarios = p.comentarios.slice(-6);
   }
 }

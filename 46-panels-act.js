@@ -9,7 +9,16 @@ const ATIVIDADES = [
   /* --- primeira infância --- */
   { k: "parque", i: "🛝", t: "Brincar no parque", s: "Escorrega, areia e joelho ralado", min: 2, max: 12, custo: 0, fx: () => { addStat("happy", ri(4, 9)); addStat("health", ri(1, 4)); log("🛝 Você passou a tarde no parquinho. Voltou suado e feliz.", "good"); } },
   { k: "ursa", i: "🧸", t: "Brincar em casa", s: "Blocos, massinha, imaginação", min: 1, max: 9, custo: 0, fx: () => { addStat("happy", ri(3, 7)); addStat("smarts", ri(1, 3)); log("🧸 Você construiu uma cidade inteira de blocos.", "good"); } },
-  { k: "pets", i: "🐶", t: "Adotar um animal", s: "Companhia diária, custo anual", min: 5, max: 90, custo: 1200, fx: () => { const n = pick(["vira-lata caramelo", "gato cinza", "hamster", "papagaio", "pequena tartaruga"]); flag("pet", n); log(`🐾 Você adotou um(a) ${n} e batizou de <b>${pick(["Pipoca", "Thor", "Amendoim", "Frajola", "Bidu", "Nina"])}</b>.`, "love"); addStat("happy", 12); } },
+  { k: "pets", i: "🐶", t: "Adotar um animal", s: "Companhia diária, custo anual", min: 5, max: 90, custo: 1200, fx: () => {
+    const especie = pick(["cachorro vira-lata caramelo", "gato cinza", "hamster", "papagaio", "tartaruga", "coelho"]);
+    const nomePet = pick(["Pipoca", "Thor", "Amendoim", "Frajola", "Bidu", "Nina", "Lisa", "Rex", "Mimi", "Toby"]);
+    const pet = mk("pet", "Pet 🐾", nomePet, ri(1, 4), 60 + ri(0, 30), "outro");
+    pet.especie = especie;
+    S.rels.push(pet);
+    flag("temPet", true);
+    addStat("happy", 12);
+    log(`🐾 Você adotou um(a) <b>${especie}</b> e batizou de <b>${nomePet}</b>. Agora tem contato na aba Relações — com regras próprias: com pet não se conversa, se passeia, se treina e se cuida.`, "love");
+  } },
   { k: "musica", i: "🎻", t: "Aula de música no bairro", s: "Professor do bairro, preço de vizinho; +Inteligência", min: 6, max: 70, custo: 850, fx: () => { const g = hasTrait("criativo") ? 2 : 1; addStat("smarts", ri(2, 5) * g); addStat("happy", ri(2, 6)); S.flags.music = (S.flags.music || 0) + 1; log(S.flags.music > 6 ? "🎹 Você já toca de ouvido. Pessoal pede música nas festas." : "🎻 Você arranha as primeiras notas.", "school"); } },
   { k: "conservatorio", i: "🎼", t: "Conservatório de música", s: "Alta qualidade: professores de verdade e recital no fim do ano", min: 6, max: 70, custo: 4600, fx: () => { const g = hasTrait("criativo") ? 2 : 1; addStat("smarts", ri(4, 8) * g); addStat("happy", ri(4, 9)); S.flags.music = (S.flags.music || 0) + 2; flag("conservatorio", true); log("🎼 O conservatório cobra caro e entrega: seu toque amadureceu e o recital de dezembro foi lotado.", "school"); } },
   { k: "natacao", i: "🏊", t: "Aula de natação", s: "Segurança na água e corpo leve", min: 4, max: 95, custo: 650, fx: () => { addStat("health", ri(4, 9)); addStat("happy", ri(2, 6)); flag("nada", true); log(pick(["🏊 Você passou a nadar sem afogar — a professora bat palmas na borda da piscina.", "🏊 Três meses de aula e a medo da água virou brincadeira.", "🏊 Você aprendeu a respirar certinho e ganha fôlego no resto."]), "good"); } },
@@ -95,6 +104,82 @@ const ATIVIDADES = [
       addStat("happy", -4); quem.rel = clamp(quem.rel - 3, 0, 100);
       log(`🙏 ${esc(quem.nome.split(" ")[0])} negou: "<b>${pick(["Agora não dá, filho(a).", "Você já pediu esse mês.", "Dinheiro não cresce em árvore.", "Semana que vem a gente conversa."])}</b>"`, "bad");
     }
+  } },
+  /* --- pets: interação própria, diferente de gente --- */
+  { k: "pet-passear", i: "🦮", t: "Passear com o pet", s: "Ar, ritmo e cumplicidade — sem conversa, com presença", min: 5, max: 100, custo: 0, exige: "temPet", rep: true, fx: (n) => {
+    const pet = S.rels.find(r => r.kind === "pet");
+    if (!pet) return;
+    const d = Math.max(2, Math.round(ri(5, 10) / (1 + 0.5 * ((n || 1) - 1))));
+    pet.rel = clamp(pet.rel + d, 0, 100);
+    addStat("happy", ri(3, 7)); addStat("health", ri(1, 4));
+    log(`🦮 Você pegou a guia e <b>${pet.nome.split(" ")[0]}</b> pegou o mundo: ${pick(["cirandas na praça", "parada oficial em todo cachorro", "corrida até o parque", "rolo na grama como se fosse a primeira vez"])}. ${pet.especie.includes("gato") ? "O gato acompanhou de longe, aprovou e foi deitar." : "Voltou em casa com a língua de fora e a bolsa cheia de pelos."}`, "love");
+  } },
+  { k: "pet-treinar", i: "🎾", t: "Treinar o pet", s: "Truques, ordem e paciência", min: 6, max: 100, custo: 0, exige: "temPet", rep: true, fx: (n) => {
+    const pet = S.rels.find(r => r.kind === "pet");
+    if (!pet) return;
+    const d = Math.max(2, Math.round(ri(4, 8) / (1 + 0.5 * ((n || 1) - 1))));
+    pet.rel = clamp(pet.rel + d, 0, 100);
+    addStat("smarts", ri(1, 3)); addStat("happy", ri(2, 5));
+    if (chance(0.5)) flag("petTruque" + (S.flags["petTruques"] || 0), true), S.flags["petTruques"] = (S.flags["petTruques"] || 0) + 1;
+    log(`🎾 Treino do dia com <b>${pet.nome.split(" ")[0]}</b>: ${pick(["sentar de verdade", "dar a pata sem usar a mão", "ficar quieto quando a campainha toca", "pegar a bolinha no primeiro intento"])}. ${chance(0.5) ? "Novo truque na casa — e no celular de toda a família." : "Demorou, mas veio. Pet aprende no seu tempo."}`, "good");
+  } },
+  { k: "pet-vet", i: "🏥", t: "Levar o pet ao veterinário", s: "Check-up, vacina e um carinho à prova", min: 5, max: 100, custo: 900, exige: "temPet", fx: () => {
+    const pet = S.rels.find(r => r.kind === "pet");
+    if (!pet) return;
+    pet.rel = clamp(pet.rel + ri(4, 9), 0, 100);
+    addStat("happy", ri(2, 5));
+    log(`🏥 Consulta do <b>${pet.nome.split(" ")[0]}</b>: ${pick(["vacina em dia", "peso ideal", "dente limpo", "um susto na balança e um agrado na saída"])}. O veterinário disse que ele(a) está saudável — e você, responsável.`, "good");
+  } },
+  /* --- sair por aí: conhecer gente (repetível, com retorno decrescente) --- */
+  { k: "sair-gente", i: "🚶", t: "Sair para conhecer gente", s: "Praça, bar ou evento da cidade — alguém novo sempre aparece", min: 12, max: 100, custo: 0, rep: true, fx: (n) => {
+    const mult = 1 / (1 + 0.6 * ((n || 1) - 1));
+    addStat("happy", Math.max(1, Math.round(ri(2, 6) * mult)));
+    const rolar = chance(0.75 * mult + 0.1);
+    if (!rolar) { log(`🚶 Você saiu para ver a vida da ${S.cidade ? esc(S.cidade.nome) : "cidade"} passar. Ninguém novo desta vez — mas a rua cumpriu o que promete.`, "good"); return; }
+    if (chance(0.12)) {
+      const inim = novoAmigo();
+      inim.kind = "inimigo"; inim.rotulo = "Inimigo";
+      inim.rel = 65 + ri(0, 20);
+      S.rels.push(inim);
+      log(`😒 Em ${pick(["uma fila", "um bar", "um evento na cidade"])} você esbarrou nas ideias de <b>${esc(inim.nome.split(" ")[0])}</b>. Saiu discussão de ego — e a pessoa entrou na sua lista como inimiga.`, "bad");
+      return;
+    }
+    if (chance(0.35)) {
+      const p = novaPessoa("encontro");
+      S.pessoas = S.pessoas || [];
+      S.pessoas.push(p);
+      log(`👋 Você conversou com <b>${esc(p.nome.split(" ")[0])}</b> (${p.prof}) em ${pick(["uma fila de café", "um evento na cidade", "o ponto de ônibus", "uma festa"])} — do tipo de gente que a vida cruza de novo. Essa pessoa vai lembrar de você.`, "good");
+      return;
+    }
+    const f = novoAmigo();
+    f.rel = 30 + ri(0, 35);
+    S.rels.push(f);
+    log(`🎉 Sair de casa funcionou: você puxou assunto com <b>${esc(f.nome.split(" ")[0])}</b> e pegou amizade. ${pick(["Trocaram números no escuro do bar.", "Combinaram de se ver no próximo evento.", "Descobriram que moram a três ruas de distância."])}`, "love");
+  } },
+  { k: "cafeteria", i: "☕", t: "Ir à cafeteria do bairro", s: "Trabalhar, ler ou ver gente — repetível", min: 14, max: 100, custo: 60, rep: true, fx: (n) => {
+    const mult = 1 / (1 + 0.5 * ((n || 1) - 1));
+    addStat("happy", Math.max(1, Math.round(ri(3, 6) * mult)));
+    if (chance(0.4 * mult + 0.08) && S.idade >= 14) {
+      const f = novoAmigo();
+      f.rel = 25 + ri(0, 30);
+      S.rels.push(f);
+      log(`☕ Na cafeteria, <b>${esc(f.nome.split(" ")[0])}</b> sentou na mesa vizinha e os olhos se cruzaram pelo terceiro café do dia. Virou conversa — e depois contato.`, "love");
+    } else {
+      log(`☕ Você trabalhou/leu na cafeteria com um café e ${pick(["um pão de queijo", "um brownie", "uma conversa alheia de fundo"])}. O bairro tem dessas: bom e barato.`, "good");
+    }
+  } },
+  { k: "voluntariado", i: "🤝", t: "Voluntariado", s: "Cozinha, ONG ou mutirão do bairro", min: 12, max: 100, custo: 0, rep: true, fx: (n) => {
+    const mult = 1 / (1 + 0.5 * ((n || 1) - 1));
+    S.karma = clamp(S.karma + Math.max(1, Math.round(ri(3, 7) * mult)), 0, 100);
+    addStat("happy", Math.max(1, Math.round(ri(3, 8) * mult)));
+    if (chance(0.45)) {
+      const f = novoAmigo();
+      f.rel = 35 + ri(0, 30);
+      S.rels.push(f);
+      log(`🤝 No voluntariado você conheceu <b>${esc(f.nome.split(" ")[0])}</b>, que trabalha com a mesma causa. Amizade que nasce servindo os outros costuma durar.`, "love");
+    } else {
+      log(`🤝 Você doou ${pick(["um sábado", "duas tardes", "uma semana inteira"])} a uma causa do bairro. Ninguém aplaude — mas algo dentro fica mais leve.`, "good");
+    }
   } }
 ];
 
@@ -125,8 +210,9 @@ PANELS.act = function () {
   const menor = S.idade >= 6 && S.idade < 18 && !S.job;
   for (const a of kids) {
     const custo = Math.round(a.custo * S.custos);
-    const usado = ago(a.k);
-    if (custo && menor && a.k !== "pedirPais") {
+    const nRep = a.rep ? (S.repAno[a.k] || 0) : 0;
+    const usado = a.rep ? nRep >= 4 : ago(a.k);
+    if (custo && menor && a.k !== "pedirPais" && !a.rep) {
       const negado = !!ago("negou" + a.k);
       itens.push({
         i: a.i, t: a.t, s: a.s + (negado ? " · seus pais disseram não este ano" : " · peça: são seus pais que pagam"),
@@ -137,18 +223,21 @@ PANELS.act = function () {
       continue;
     }
     itens.push({
-      i: a.i, t: a.t, s: a.s,
+      i: a.i, t: a.t,
+      s: a.s + (a.rep ? (nRep ? ` · repetiu ${nRep}x este ano${nRep >= 3 ? " (rendeu menos a cada vez)" : ""}` : " · pode repetir até 4x/ano") : ""),
       r: custo ? money(custo) : "grátis",
       rk: custo ? (S.money >= custo ? "" : "no") : "ok",
       disabled: usado || (custo && S.money < custo),
       on: () => {
         if (custo) { if (!pay(custo)) return UI.toast("Saldo insuficiente."); }
-        spend(a.k); a.fx(); UI.refresh(); UI.renderAll(); persist();
+        if (a.rep) S.repAno[a.k] = nRep + 1; else spend(a.k);
+        if (a.rep) a.fx(nRep + 1); else a.fx();
+        UI.refresh(); UI.renderAll(); persist();
       }
     });
   }
   if (!itens.length) itens.push({ hint: `Você tem ${S.idade} ano(s): as primeiras atividades aparecem no próximo ano de vida.` });
-  return { titulo: "🎯 Atividades", sub: "Uma vez por ano, cada atividade", itens };
+  return { titulo: "🎯 Atividades", sub: "Grande maioria 1x/ano — sociais podem repetir (até 4x)", itens };
 };
 
 /* ---------------- CRIME (por faixa de idade: o golpe cresce com você) ---------------- */

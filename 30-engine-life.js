@@ -14,7 +14,6 @@ function newLife(opts) {
   const p = DATA.paises.find(x => x.k === opts.pais) || wpick(DATA.paises.map(d => ({ ...d, w: d.k === "br" ? 5 : 1 })));
   const gender = opts.gender || (chance(0.5) ? "m" : "f");
   const fam = (opts.familia && DATA.familias.find(f => f.k === opts.familia)) || weightedFamilia();
-  const baseYear = 1990 + ri(0, 26);
   const nome = opts.nome || makeName(p, gender);
 
   /* aparência e fertilidade escolhidas na criação mudam a vida inteira */
@@ -26,11 +25,20 @@ function newLife(opts) {
   const looksFn = looksPorEscolha[opts.aparencia] || (() => ri(15, 95));
   const fertPorEscolha = { "baixa": 0.55, "alta": 1.3 };
   const fertilidade = fertPorEscolha[opts.fertilidade] || rf(0.75, 1.25);
+  const anoEscolhido = opts.ano ? clamp(Math.round(opts.ano), 1930, 2026) : null;
+  const baseYear = anoEscolhido || 1990 + ri(0, 26);
+  const cidadesDoPais = DATA.cidadesPorPais[p.k] || [];
+  const cidade = (opts.cidade && cidadesDoPais.find(c => c.k === opts.cidade)) || (cidadesDoPais.length ? pick(cidadesDoPais) : null);
+  const profEscolhida = (opts.profPais && DATA.profPais.find(x => x.k === opts.profPais)) || null;
+  const roupaK = (opts.roupa && DATA.roupas.find(r => r.k === opts.roupa)) ? opts.roupa : pick(DATA.roupas).k;
+  const cabeloK = (opts.cabelo && DATA.cabelos.find(c => c.k === opts.cabelo)) ? opts.cabelo : pick(DATA.cabelos).k;
 
   S = {
     phase: "alive",
     nome, genero: gender, apelido: nome.split(" ")[0],
     pais: p.k, paisNome: p.nome, bandeira: p.bandeira, custos: p.custos,
+    cidade: cidade ? { k: cidade.k, nome: cidade.nome, i: cidade.i, mul: cidade.mul || 1 } : null,
+    roupa: roupaK, cabelo: cabeloK,
     ano: baseYear, anoNascimento: baseYear, idade: 0,
     avatar: "👶",
     stats: {
@@ -49,6 +57,9 @@ function newLife(opts) {
     job: null, aposentado: false, trabalhaHa: 0,
     bens: [], emprestimo: null, acoes: 0,
     rels: [],
+    pessoas: [],
+    social: { seguidores: ri(0, 30), posts: [], ultimoPost: -99 },
+    repAno: {},
     flags: {},
     log: [],
     eventosVistos: [],
@@ -63,14 +74,15 @@ function newLife(opts) {
   // família
   const sob = S.nome.split(" ")[1] || "";
   const mae = mk("mae", "Mãe", pick(p.f || p.m) + " " + sob, ri(21, 39), 60 + ri(0, 25), "mulher");
-  mae.prof = pick(DATA.ocupasMae);
+  mae.prof = profEscolhida ? profEscolhida.f : pick(DATA.ocupasMae);
   const pai = mk("pai", "Pai", pick(p.m || p.f) + " " + sob, ri(22, 44), 55 + ri(0, 25), "homem");
-  pai.prof = pick(DATA.ocupasPai);
+  pai.prof = profEscolhida ? profEscolhida.m : pick(DATA.ocupasPai);
   S.rels.push(mae, pai);
-  if (chance(0.62)) {
+  const nIrmaos = wpick([{ v: 0, w: 30 }, { v: 1, w: 45 }, { v: 2, w: 20 }, { v: 3, w: 5 }]).v;
+  for (let si = 0; si < nIrmaos; si++) {
     const menina = chance(0.5);
     S.rels.push(mk(menina ? "irma" : "irmao", menina ? "Irmã" : "Irmão",
-      pick((menina ? p.f : p.m) || p.m) + " " + sob, ri(1, 11), 45 + ri(0, 40), menina ? "mulher" : "homem"));
+      pick((menina ? p.f : p.m) || p.m) + " " + sob, ri(1, 11) + si * 2, 45 + ri(0, 40), menina ? "mulher" : "homem"));
   }
   if (fam.riqueza >= 1.2 && chance(0.5)) S.rels.push(mk("avó", "Avó", pick(p.f) + " " + sob, ri(55, 80), 60 + ri(0, 30), "mulher"));
   if (fam.riqueza >= 1.2 && chance(0.4)) S.rels.push(mk("avô", "Avô", pick(p.m) + " " + sob, ri(58, 84), 55 + ri(0, 30), "homem"));
@@ -79,8 +91,18 @@ function newLife(opts) {
   if (opts.tracos && opts.tracos.length) S.tracos = opts.tracos;
   else S.tracos = some(DATA.traits.map(t => t.k), ri(1, 2));
 
-  log(`💠 <b>${S.nome}</b> nasceu em ${S.paisNome}, no dia ${ri(1, 28)}/${ri(1, 12)}/${S.anoNascimento}. Família ${fam.nome.toLowerCase()}.`, "age");
+  log(`💠 <b>${S.nome}</b> nasceu${S.cidade ? ` em <b>${esc(S.cidade.nome)}</b>` : ""}, ${S.paisNome}, no dia ${ri(1, 28)}/${ri(1, 12)}/${S.anoNascimento}. Família ${fam.nome.toLowerCase()} — mãe ${mae.prof}, pai ${pai.prof}.`, "age");
+  const roupa = DATA.roupas.find(r => r.k === S.roupa);
+  if (roupa && roupa.fx) addStats(roupa.fx);
+  const mundoAno = DATA.eventosMundo.find(e => e.a === S.anoNascimento);
+  if (mundoAno) log(`${mundoAno.i} <b>No mundo, em ${S.anoNascimento}:</b> ${mundoAno.t}`, "school");
+  else {
+    const era = (DATA.eventosEras[p.k] || []).find(e => S.anoNascimento >= e.de && S.anoNascimento <= e.ate);
+    if (era) log(`${era.i} <b>${p.nome}, por ${era.de}–${era.ate}:</b> ${era.t}`, "school");
+  }
   log(`Traços de personalidade: ${S.tracos.map(t => "<b>" + DATA.traits.find(x => x.k === t).nome + "</b>").join(", ")}.`, "school");
+  const atritosNascer = DATA.tracosEmAtrito(S.tracos);
+  if (atritosNascer.length) log(`⚡ ${atritosNascer.map(x => x.txt).join(" ")}`, "warn");
 
   UI.renderAll();
   persist();
@@ -148,6 +170,7 @@ function ageUp() {
   S.idade++;
   S.ano++;
   S.usedActs = {};
+  S.repAno = {};
   S.estudadoAno = false;
   S.fezTrabalhoAno = false;
   UI.yearMarker();
@@ -170,9 +193,16 @@ function ageUp() {
   else prisaoTick();
   driftTick();
   escolaTick();
+  /* gera colegas fixos assim que a vida escolar começa — eles têm memória e agem sozinhos */
+  if (S.idade >= 2 && S.edu.etapa === "pre") garantirPessoas("escolinha", 3);
+  if (S.idade >= 6 && ["fund", "medio"].includes(S.edu.etapa)) garantirPessoas("turma", S.idade < 15 ? 5 : 4);
   relsTick();
   bensTick();
   desafioTick();
+  atritoTick();
+  mundoTick();
+  npcTick();
+  socialTick();
   if (S.idade < 35) S.netWorthBefore35 = Math.max(S.netWorthBefore35 || 0, netWorth());
   verificarFaixas();
 
@@ -192,6 +222,7 @@ function ageUp() {
 
   const marcos = marcoDoAno();
   if (marcos) fila.unshift(marcos);
+  for (const ev of eventosDinamicosDoAno()) { if (fila.length < 3) fila.push(ev); }
 
   S.pending = fila.map(e => e.id);
   if (fila.length) {

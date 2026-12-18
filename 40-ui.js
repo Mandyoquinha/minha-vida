@@ -56,6 +56,7 @@ const UI = {
       { k: "edu", i: "🎓", t: "Escola" },
       { k: "act", i: "🎯", t: "Atividades" },
       { k: "rel", i: "❤️", t: "Relações" },
+      { k: "social", i: "📱", t: "Social" },
       { k: "asset", i: "🏠", t: "Bens" },
       { k: "more", i: "🌐", t: "Outros" }
     ];
