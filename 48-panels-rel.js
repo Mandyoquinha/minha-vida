@@ -574,7 +574,9 @@ PANELS.more = function () {
   itens.push({ sec: "📖 Sua história" });
   itens.push({ i: "📖", t: "Livro da vida", s: "Os capítulos que a sua vida escreveu sozinha", r: "abrir", on: () => UI.go("livro") });
   itens.push({ i: "📸", t: "Álbum da vida", s: `${(S.fotos || []).length} foto(s) do seu mural de família`, r: "abrir", on: () => UI.go("album") });
+  itens.push({ i: "🗓️", t: "Calendário da vida", s: `O mundo do seu tamanho: ${S.anoNascimento || "?"}–${S.ano}`, r: "abrir", on: () => UI.go("calendario") });
   if (S.idade >= 4) itens.push({ i: "🎨", t: "Arte", s: S.arte ? `Nível ${(S.arte.nivel || 0)}/100 em ${((arteInfo() || { nome: "arte" }).nome)}` : "Escolher uma companhia de longo prazo", r: "abrir", on: () => UI.go("arte") });
+  if (S.idade >= 8) itens.push({ i: "🧘", t: "Rotinas e hábitos", s: `${(S.habitos || []).length}/3 hábitos · o que você repete, te repete`, r: "abrir", on: () => UI.go("rotinas") });
   itens.push({ i: "⏳", t: "Cápsulas do tempo", s: "Cartas para o futuro, para os descendentes e para quem você ama", r: "abrir", on: () => UI.go("cartas") });
   itens.push({ sec: "🏅 Progresso" });
   itens.push({ i: "🎗️", t: "Faixas conquistadas", s: `${(LEG.unlocked || []).length} de ${(DATA.faixas || []).length} nesta instalação`, r: "ver", on: () => UI.faixas() });

@@ -45,7 +45,7 @@ function evEco() {
     opts: [
       { t: "Encarar de frente", i: "🪞", chance: () => clamp(0.4 + S.stats.smarts / 300 + (S.karma || 50) / 250, 0.15, 0.85),
         drama: (ok) => ok ? "🪞 Você olhou de frente para o que criou e consertou o que dava para consertar." : "🪞 Encarar não foi suficiente — alguns estragos pedem mais que coragem.",
-        fx: () => { S.karma = clamp((S.karma || 50) + 3, 0, 100); addStat("happy", ri(2, 6)); log(`🪞 Você encou o eco do ano ${e.ano} e pagou a conta com a própria mão. Dói menos do que seria doer se deixasse para sempre.`, "warn"); return { stats: {} }; },
+        fx: () => { S.karma = clamp((S.karma || 50) + 3, 0, 100); addStat("happy", ri(2, 6)); log(`🪞 Você encarou o eco do ano ${e.ano} e pagou a conta com a própria mão. Dói menos do que seria doer se deixasse para sempre.`, "warn"); return { stats: {} }; },
         fail: () => { addStat("happy", -ri(4, 8)); log(`🪞 O eco do ano ${e.ano} bateu forte. Algumas consequências não se resolvem com coragem — só com anos de conserto.`, "bad"); return { stats: {} }; } },
       { t: "Culpar o destino", i: "🎲", fx: () => {
           addStat("happy", -ri(3, 6)); S.karma = clamp((S.karma || 50) - 2, 0, 100);
@@ -257,14 +257,24 @@ function tickAmbienteProfundo() {
   if (typeof cartasTick === "function") cartasTick();
   if (typeof fotosTick === "function") fotosTick();
   if (typeof capitulosTick === "function") capitulosTick();
+  if (typeof habitosTick === "function") habitosTick();
+  if (typeof idadeTerceiraTick === "function") idadeTerceiraTick();
 }
 
 function eventosProfundos() {
   const geradores = [
+    typeof evMarcosExtras === "function" ? evMarcosExtras : null,
+    typeof evTerceiraIdade === "function" ? evTerceiraIdade : null,
+    typeof evRelacoesProfundas === "function" ? evRelacoesProfundas : null,
     typeof evMemoriaViva === "function" ? evMemoriaViva : null,
     typeof evMundoVivo === "function" ? evMundoVivo : null,
     typeof evInterior === "function" ? evInterior : null,
-    typeof evGeracoes === "function" ? evGeracoes : null
+    typeof evGeracoes === "function" ? evGeracoes : null,
+    typeof evTecnologia === "function" ? evTecnologia : null,
+    typeof evCopaOlimpiada === "function" ? evCopaOlimpiada : null,
+    typeof evFestaNacional === "function" ? evFestaNacional : null,
+    typeof evAnoDoNascimento === "function" ? evAnoDoNascimento : null,
+    typeof evRotinaCobre === "function" ? evRotinaCobre : null
   ];
   for (const g of geradores) {
     if (!g) continue;
