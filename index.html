@@ -858,6 +858,7 @@ function makeName(p, gender) {
 
 function newLife(opts) {
   opts = opts || {};
+  annualBusy = false;
   const p = DATA.paises.find(x => x.k === opts.pais) || wpick(DATA.paises.map(d => ({ ...d, w: d.k === "br" ? 5 : 1 })));
   const gender = opts.gender || (chance(0.5) ? "m" : "f");
   const fam = (opts.familia && DATA.familias.find(f => f.k === opts.familia)) || weightedFamilia();
@@ -2127,9 +2128,13 @@ PANELS.bicos = function () {
    9. Painel de atividades
    ============================================================ */
 const ATIVIDADES = [
+  /* --- primeiro ano: só olhares, sono e descobertas --- */
+  { k: "bebe-observar", i: "👀", t: "Observar tudo", s: "Rostos, luz e som: o cérebro trabalha sem parar", min: 0, max: 1, custo: 0, fx: () => { addStat("smarts", ri(2, 6)); addStat("happy", ri(1, 4)); log("👀 Você passou o ano estudando rostos, sombras e o teto do quarto. Ninguém achou que aquilo era pesquisa — era.", "school"); } },
+  { k: "bebe-dormir", i: "😴", t: "Dormir quando puder", s: "Crescer parado é crescer certo", min: 0, max: 1, custo: 0, fx: () => { addStat("health", ri(3, 8)); log("😴 Você dormiu nos braços... nos braços certos: os de quem te embalava. Cresceu forte e tranquilo.", "good"); } },
+  { k: "bebe-pe", i: "🦶", t: "Descobrir o próprio pé", s: "O grande mistério do primeiro ano", min: 0, max: 1, custo: 0, fx: () => { addStat("happy", ri(3, 7)); addStat("smarts", ri(1, 3)); log("🦶 Você descobriu o pé, colocou na boca e testou todas as teorias possíveis. A família assistiu como em um documentário premiado.", "good"); } },
   /* --- primeira infância --- */
   { k: "parque", i: "🛝", t: "Brincar no parque", s: "Escorrega, areia e joelho ralado", min: 2, max: 12, custo: 0, fx: () => { addStat("happy", ri(4, 9)); addStat("health", ri(1, 4)); log("🛝 Você passou a tarde no parquinho. Voltou suado e feliz.", "good"); } },
-  { k: "ursa", i: "🧸", t: "Brincar em casa", s: "Blocos, massinha,imaginação", min: 1, max: 9, custo: 0, fx: () => { addStat("happy", ri(3, 7)); addStat("smarts", ri(1, 3)); log("🧸 Você construiu uma cidade inteira de blocos.", "good"); } },
+  { k: "ursa", i: "🧸", t: "Brincar em casa", s: "Blocos, massinha, imaginação", min: 1, max: 9, custo: 0, fx: () => { addStat("happy", ri(3, 7)); addStat("smarts", ri(1, 3)); log("🧸 Você construiu uma cidade inteira de blocos.", "good"); } },
   { k: "pets", i: "🐶", t: "Adotar um animal", s: "Companhia diária, custo anual", min: 5, max: 90, custo: 1200, fx: () => { const n = pick(["vira-lata caramelo", "gato cinza", "hamster", "papagaio", "pequena tartaruga"]); flag("pet", n); log(`🐾 Você adotou um(a) ${n} e batizou de <b>${pick(["Pipoca", "Thor", "Amendoim", "Frajola", "Bidu", "Nina"])}</b>.`, "love"); addStat("happy", 12); } },
   { k: "musica", i: "🎻", t: "Aula de música no bairro", s: "Professor do bairro, preço de vizinho; +Inteligência", min: 6, max: 70, custo: 850, fx: () => { const g = hasTrait("criativo") ? 2 : 1; addStat("smarts", ri(2, 5) * g); addStat("happy", ri(2, 6)); S.flags.music = (S.flags.music || 0) + 1; log(S.flags.music > 6 ? "🎹 Você já toca de ouvido. Pessoal pede música nas festas." : "🎻 Você arranha as primeiras notas.", "school"); } },
   { k: "conservatorio", i: "🎼", t: "Conservatório de música", s: "Alta qualidade: professores de verdade e recital no fim do ano", min: 6, max: 70, custo: 4600, fx: () => { const g = hasTrait("criativo") ? 2 : 1; addStat("smarts", ri(4, 8) * g); addStat("happy", ri(4, 9)); S.flags.music = (S.flags.music || 0) + 2; flag("conservatorio", true); log("🎼 O conservatório cobra caro e entrega: seu toque amadureceu e o recital de dezembro foi lotado.", "school"); } },
@@ -2421,13 +2426,15 @@ PANELS.edu = function () {
     });
   }
 
-  if (["pre", "fund", "medio", "fac", "tec", "pos"].includes(e.etapa)) {
+  if (S.idade >= 4 && ["pre", "fund", "medio", "fac", "tec", "pos"].includes(e.etapa)) {
     itens.push({ sec: "📖 Rotina de estudo" });
     itens.push({ i: "📖", t: "Estudar mais", s: "+Inteligência, +notas, -Felicidade", r: "1x/ano", disabled: !!ago("study"), on: studyHarder });
     if (e.etapa === "medio" && S.idade >= 16)
       itens.push({ i: "🚪", t: "Abandonar a escola", s: "Dá liberdade agora, fecha portas depois", r: "Irreversível", on: () => UI.confirm("Sair da escola aos " + S.idade + " anos?", "Você perde o diploma do ensino médio e várias carreiras.", () => { e.abandonou = true; e.etapa = "nenhuma"; log("🚪 Você largou a escola. Seus pais ficaram devastados.", "bad"); addStat("happy", 6); S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 18, 0, 100); }); UI.closeSheet(); }) });
     if (e.curso)
       itens.push({ i: "⏸️", t: "Trancar a matrícula", s: "Você perde o ano, mas para de pagar", r: "Custo alto", on: () => UI.confirm("Trancar " + nomeCurso(e.curso) + "?", "Anos feitos: " + e.anosFeitos + ". Recomeçar do zero.", () => { e.curso = null; e.anosFeitos = 0; e.etapa = "formado"; log("📕 Você trancou a matrícula.", "warn"); UI.closeSheet(); }) });
+  } else if (S.idade < 4) {
+    itens.push({ hint: "🍼 Você ainda não estuda nada formalmente. O mundo inteiro é sua escolinha — e a professora é a sua mãe." });
   } else {
     itens.push({ sec: "🎯 Próximo passo" });
     if (e.diploma < 1) itens.push({ i: "📝", t: "Fazer o Encceja (conclusão do ensino médio)", s: "Prova dura, custa taxa e tempo", r: money(450), disabled: !!ago("encceja") || !pay(450), on: () => { spend("encceja"); if (chance(0.35 + S.stats.smarts / 200)) { e.diploma = 1; e.etapa = "formado"; log("📝 <b>Aprovado no Encceja!</b> Diploma de ensino médio na mão.", "good"); addStat("happy", 12); } else log("📝 Você reprovou na prova. Tente de novo ano que vem.", "bad"); UI.closeSheet(); } });
@@ -2620,39 +2627,138 @@ PANELS.pessoa = function () {
   if (!r.vivo) return { titulo: esc(r.nome.split(" ")[0]), sub: "Só memórias", itens };
 
   const A = (k, t, s, ic, on, r2) => itens.push({ i: ic, t, s, r: r2 || "1x/ano", disabled: !!ago(k + r.key), on: () => { spend(k + r.key); on(); UI.refresh(); UI.renderAll(); persist(); } });
+  const pnome = esc(r.nome.split(" ")[0]);
+  const familia = ["mae", "pai", "avó", "avô", "irma", "irmao"].includes(r.kind);
+  const a = S.idade;
 
-  A("talk", "Conversar", "+Proximidade, quase não custa", "☎️", () => {
-    const d = ri(3, 8) + (hasTrait("gentil") ? 3 : 0) + (S.idade < 18 ? 1 : 0); r.rel = clamp(r.rel + d, 0, 100);
-    log(conversaDetalhada(r, false), "love"); addStat("happy", ri(2, 5));
-  });
-  A("time", "Passar tempo junto", "Melhor forma de manter alguém", "🫂", () => {
-    const d = ri(7, 16) + (hasTrait("gentil") ? 3 : 0); r.rel = clamp(r.rel + d, 0, 100);
-    log(conversaDetalhada(r, true), "love"); addStat("happy", ri(5, 9));
-  });
-  A("comp", "Elogiar de coração", "Funciona demais, inclusive com você", "💬", () => {
-    r.rel = clamp(r.rel + ri(4, 12), 0, 100); log(`💬 Você disse exatamente o que <b>${esc(r.nome.split(" ")[0])}</b> precisava ouvir.`, "good");
-  });
-  A("presente", "Dar um presente", "Custa dinheiro, sobe proximidade", "🎁", () => {
-    const v = Math.round(clamp(S.money * 0.03, 250, 12000));
-    if (!pay(v)) return UI.toast("Sem saldo.");
-    r.rel = clamp(r.rel + ri(8, 18), 0, 100);
-    log(`🎁 Você deu um presente de <b>${money(v)}</b> para ${esc(r.nome.split(" ")[0])}.`, "love"); addStat("happy", 4);
-  });
-  if (["mae", "pai", "avó", "avô", "irma", "irmao"].includes(r.kind) && S.money < 200000)
-    A("pedir", "Pedir dinheiro emprestado", "Pode azedar a relação", "🙏", () => {
-      const ok = chance(r.rel / 130 + (S.ger - 0.5) * 0.4);
-      if (ok) { const v = ri(2000, 60000) * (DATA.familias.find(f => f.k === S.familia).riqueza); addMoney(v); r.rel = clamp(r.rel - 8, 0, 100); log(`🙏 <b>${esc(r.nome.split(" ")[0])}</b> te emprestou ${money(v)} e pediu para não esquecer.`, "money"); }
-      else { r.rel = clamp(r.rel - 12, 0, 100); addStat("happy", -6); log(`🙏 ${esc(r.nome.split(" ")[0])} negou. "Você não mudou em nada."`, "bad"); }
+  if (a <= 1) {
+    /* Bebê: sem palavras, sem telefone — só olhares, balbucios e colo */
+    if (familia) {
+      A("balbuciar", "Balbuciar", "Tentar conversar do jeito que dá", "👶", () => {
+        if (chance(0.65)) {
+          r.rel = clamp(r.rel + ri(4, 9), 0, 100); addStat("happy", 4);
+          log(`👶 Você balbuciou "ba... ba... dá..." para <b>${pnome}</b>. A pessoa congelou, olhou em volta e fez cara de bobo de volta — até você rir sem dente nenhum.`, "love");
+        } else {
+          r.rel = clamp(r.rel + 2, 0, 100);
+          log(`👶 Você balbuciou, mas ${pnome} estava distraída(o) e não ouviu. Você repetiu mais alto e mais esquisito — e dessa vez prendeu a atenção.`, "warn");
+        }
+      });
+      A("sorriso", "Sorrir quando ela chega", "O melhor cumprimento do mundo", "😊", () => {
+        r.rel = clamp(r.rel + ri(5, 10), 0, 100); addStat("happy", 5);
+        log(`😊 ${pnome} entrou no quarto e você sorriu. A pessoa pegou você no colo e girou devagar — a casa inteira pediu para repetir o giro.`, "love");
+      });
+      A("dedo", "Segurar o dedo dela", "Aperto fraco, laço grande", "🤏", () => {
+        r.rel = clamp(r.rel + ri(3, 8), 0, 100); addStat("health", ri(1, 4));
+        log(`🤏 Você fechou a mãozinha no dedo de ${pnome}. Ficou quieto(a) um bom tempo só para não te mexer — e o coração dela, com certeza, acelerou também.`, "good");
+      });
+      A("choro", "Chorar até ser embalado(a)", "Atenção garantida, colo também", "😭", () => {
+        if (chance(0.75)) {
+          r.rel = clamp(r.rel + ri(2, 6), 0, 100);
+          log(`😭 Você chorou alto e ${pnome} chegou correndo com o colo, o balancinho e a música repetida três vezes. O mundo voltou ao tamanho do seu braço.`, "warn");
+        } else {
+          log(`😭 Você chorou e ${pnome} demorou a chegar — estava ocupada(o) com as contas. O choro virou susto e a soneca veio tarde.`, "bad"); addStat("happy", -4);
+        }
+      });
+    } else {
+      itens.push({ hint: "👶 Você ainda não tem palavras nem memória de rosto. Com quem não cuida de você, só existe o olhar perdido no meio da sala — e o sono." });
+    }
+  } else if (a <= 5) {
+    /* Primeira infância: palavras novas, brincadeira no chão, desenho e abraço */
+    A("palavra", "Dizer a palavra do dia", "Falas novas saem da sua boca", "🗣️", () => {
+      const w = pick(["água", "cachorro", "bola", "mãe", "fogo", "gato", "não", "mais"]);
+      if (chance(0.7)) {
+        r.rel = clamp(r.rel + ri(4, 9), 0, 100); addStat("smarts", ri(1, 4));
+        log(`🗣️ Você olhou para <b>${pnome}</b> e disse com todas as forças: "<b>${w}</b>!". A pessoa repetiu a palavra dez vezes seguidas, só para te ouvir dizer de novo.`, "love");
+      } else {
+        log(`🗣️ Você tentou dizer "<b>${w}</b>", mas saiu "guça" — e riu tanto da própria palavra que ${pnome} teve que sentar.`, "warn"); addStat("happy", 3);
+      }
     });
-  A("briga", "Brigar", "Catarse cara", "🤬", () => {
-    r.rel = clamp(r.rel - ri(10, 26), 0, 100); addStat("happy", ri(-8, 3));
-    log(`🤬 Vocês brigaram feio. Palavras que não voltam.`, "bad");
-  });
-  if (S.idade >= 18 && r.kind === "amigo")
-    A("confianca", "Contar um segredo", "Aproxima ou vira fofoca", "🤫", () => {
-      if (chance(0.7)) { r.rel = clamp(r.rel + ri(10, 20), 0, 100); log("🤫 Você abriu o jogo. A amizade deu um salto.", "love"); }
-      else { r.rel = clamp(r.rel - 18, 0, 100); log(`🤫 ${esc(r.nome.split(" ")[0])} comentou com mais duas pessoas.`, "bad"); addStat("happy", -8); }
+    A("brincar", "Brincar no chão ao lado", "Torre de blocos e imaginação", "🧱", () => {
+      const d = ri(5, 12) + (hasTrait("gentil") ? 2 : 0); r.rel = clamp(r.rel + d, 0, 100); addStat("happy", ri(4, 8));
+      log(`🧱 Vocês montaram uma torre de blocos do tamanho da casa e derrubaram no fim — do jeito certo, com um "tcha-bããã". ${pnome} disse que foi o melhor jogo do dia.`, "love");
     });
+    A("abraco", "Abraço de urso", "Curto, apertado e sem hora", "🤗", () => {
+      r.rel = clamp(r.rel + ri(5, 11), 0, 100); addStat("happy", 4);
+      log(`🤗 Você abraçou as pernas de ${pnome} e segurou com força. A pessoa se abaixou para ficar do seu tamanho — e ficou ali, assim, até você soltar.`, "love");
+    });
+    A("desenho", "Fazer um desenho e entregar", "Presente de papel e crayola", "🖍️", () => {
+      r.rel = clamp(r.rel + ri(4, 9), 0, 100); S.flags.art = (S.flags.art || 0) + 1;
+      log(`🖍️ Você desenhou ${pick(["um sol quadrado com cara", "a família toda de palitos", "um dinossauro de aniversário"])} e entregou para ${pnome} com as duas mãos. O desenho foi direto para a geladeira — e depois para a carteira da escola.`, "good");
+    });
+    A("porque", 'Perguntar "por quê?" até cansar', "Curiosidade rende inteligência", "❓", () => {
+      addStat("smarts", ri(2, 5));
+      if (chance(0.55)) {
+        r.rel = clamp(r.rel + ri(1, 5), 0, 100);
+        log(`❓ Você perguntou "por quê?" ${ri(7, 20)} vezes seguidas. ${pnome} respondeu todas — e jurou depois que aprendeu mais com você do que você com ela.`, "good");
+      } else {
+        log(`❓ Você perguntou "por quê?" até ${pnome} rir de cansaço e te colocar no colo no meio da frase. A pergunta continua sendo a melhor do mundo.`, "warn"); addStat("happy", 3);
+      }
+    });
+    if (familia)
+      A("amo", 'Dizer "eu te amo" pela primeira vez', "Frase grande para boca pequena", "💛", () => {
+        r.rel = clamp(r.rel + ri(6, 12), 0, 100); addStat("happy", 6);
+        log(`💛 Você olhou nos olhos de ${pnome} e disse a frase inteira, sem errar nenhuma letra. A pessoa ficou quieta, depois chamou alguém só para repetir — e no fim, chorou um pouquinho.`, "love");
+      });
+  } else if (a <= 11) {
+    /* Criança: conversa simples, brincadeira juntos, presente de mesada */
+    A("talk", "Conversar", "Contar o dia e ouvir a resposta", "💬", () => {
+      const d = ri(3, 8) + (hasTrait("gentil") ? 3 : 0); r.rel = clamp(r.rel + d, 0, 100);
+      log(conversaDetalhada(r, false), "love"); addStat("happy", ri(2, 5));
+    });
+    A("time", "Passar tempo junto", "Jogar, correr, escolher o filme", "🫂", () => {
+      const d = ri(7, 16) + (hasTrait("gentil") ? 3 : 0); r.rel = clamp(r.rel + d, 0, 100);
+      log(conversaDetalhada(r, true), "love"); addStat("happy", ri(5, 9));
+    });
+    A("comp", "Elogiar", "Palavra boa a essa idade vale ouro", "💬", () => {
+      r.rel = clamp(r.rel + ri(4, 10), 0, 100);
+      log(`💬 Você disse a ${pnome} que ${pick(["ela desenha melhor que todo mundo", "o riso dela é contagioso", "ela é a melhor do bairro"])} . A pessoa te tratou como se você tivesse uns dez anos a mais de maturidade.`, "good");
+    });
+    A("presente", "Dar um presente simples", "Mesada e uma escolha caprichada", "🎁", () => {
+      const v = Math.round(ri(5, 60) * S.custos);
+      if (!pay(v)) return UI.toast("Sem mesada suficiente.");
+      r.rel = clamp(r.rel + ri(5, 12), 0, 100);
+      log(`🎁 Você gastou a mesada (${money(v)}) em ${pick(["um chocolate e um cartão feito em casa", "um gibi raro", "um presente de pano"])} para ${pnome}. A embalagem valeu mais que o conteúdo — ela guardou as duas coisas.`, "love"); addStat("happy", 4);
+    });
+    if (a >= 10)
+      A("briga", "Brigar", "Discutir gasta energia — e magoa", "🤬", () => {
+        r.rel = clamp(r.rel - ri(8, 20), 0, 100); addStat("happy", ri(-6, 3));
+        log(`🤬 Vocês brigaram feio: ${pick(["grito por causa de um brinquedo", "porta batida com força", "segredo usado como arma"])}. Palavras que não voltam — mesmo com dez anos.`, "bad");
+      });
+  } else {
+    /* 12 em diante: o jogo completo */
+    A("talk", "Conversar", "+Proximidade, quase não custa", "☎️", () => {
+      const d = ri(3, 8) + (hasTrait("gentil") ? 3 : 0) + (S.idade < 18 ? 1 : 0); r.rel = clamp(r.rel + d, 0, 100);
+      log(conversaDetalhada(r, false), "love"); addStat("happy", ri(2, 5));
+    });
+    A("time", "Passar tempo junto", "Melhor forma de manter alguém", "🫂", () => {
+      const d = ri(7, 16) + (hasTrait("gentil") ? 3 : 0); r.rel = clamp(r.rel + d, 0, 100);
+      log(conversaDetalhada(r, true), "love"); addStat("happy", ri(5, 9));
+    });
+    A("comp", "Elogiar de coração", "Funciona demais, inclusive com você", "💬", () => {
+      r.rel = clamp(r.rel + ri(4, 12), 0, 100); log(`💬 Você disse exatamente o que <b>${pnome}</b> precisava ouvir.`, "good");
+    });
+    A("presente", "Dar um presente", "Custa dinheiro, sobe proximidade", "🎁", () => {
+      const v = Math.round(clamp(S.money * 0.03, 250, 12000));
+      if (!pay(v)) return UI.toast("Sem saldo.");
+      r.rel = clamp(r.rel + ri(8, 18), 0, 100);
+      log(`🎁 Você deu um presente de <b>${money(v)}</b> para ${pnome}.`, "love"); addStat("happy", 4);
+    });
+    if (familia && S.money < 200000)
+      A("pedir", "Pedir dinheiro emprestado", "Pode azedar a relação", "🙏", () => {
+        const ok = chance(r.rel / 130 + (S.ger - 0.5) * 0.4);
+        if (ok) { const v = ri(2000, 60000) * (DATA.familias.find(f => f.k === S.familia).riqueza); addMoney(v); r.rel = clamp(r.rel - 8, 0, 100); log(`🙏 <b>${pnome}</b> te emprestou ${money(v)} e pediu para não esquecer.`, "money"); }
+        else { r.rel = clamp(r.rel - 12, 0, 100); addStat("happy", -6); log(`🙏 ${pnome} negou. "Você não mudou em nada."`, "bad"); }
+      });
+    A("briga", "Brigar", "Catarse cara", "🤬", () => {
+      r.rel = clamp(r.rel - ri(10, 26), 0, 100); addStat("happy", ri(-8, 3));
+      log(`🤬 Vocês brigaram feio. Palavras que não voltam.`, "bad");
+    });
+    if (S.idade >= 18 && r.kind === "amigo")
+      A("confianca", "Contar um segredo", "Aproxima ou vira fofoca", "🤫", () => {
+        if (chance(0.7)) { r.rel = clamp(r.rel + ri(10, 20), 0, 100); log("🤫 Você abriu o jogo. A amizade deu um salto.", "love"); }
+        else { r.rel = clamp(r.rel - 18, 0, 100); log(`🤫 ${pnome} comentou com mais duas pessoas.`, "bad"); addStat("happy", -8); }
+      });
+  }
 
   const par = S.rels.find(x => x.kind === "par" && x.vivo);
   if (r.kind === "par") {
@@ -4096,6 +4202,42 @@ UI.createPicker = function (tipo, cfg, aplicar) {
   $("#pkClose", ov).addEventListener("click", fechar);
 };
 
+/* Lista COMPLETA de personalidades, com marcação de até 3 escolhidas */
+UI.traitPicker = function (cfg, done) {
+  const ov = this.els.overlay;
+  cfg.sel = cfg.sel || [];
+  const fechar = () => { ov.classList.remove("on"); ov.innerHTML = ""; if (done) done(); };
+  ov.classList.add("on");
+  ov.innerHTML = `<div class="picker"><div class="picker-sheet">
+      <div class="picker-head"><h3>🧬 Todas as personalidades</h3><button class="iconbtn" id="pkClose">✕</button></div>
+      <div class="hint" style="padding:0 14px 8px">Escolha até <b>3</b>. Elas mudam conversas, riscos, estudo, crime e a reação da família durante a vida toda.</div>
+      <div class="picker-list" id="pkList"></div>
+      <div style="padding:12px 14px"><button class="btn primary wide" id="pkDone">Concluído</button></div>
+    </div></div>`;
+  const lista = $("#pkList", ov);
+  const btnDone = $("#pkDone", ov);
+  const sync = () => { btnDone.textContent = `Concluído (${cfg.sel.length}/3)`; };
+  DATA.traits.forEach(t => {
+    const b = document.createElement("button");
+    const paint = () => {
+      const sel = cfg.sel.includes(t.k);
+      b.className = "opt" + (sel ? " selected" : "");
+      b.innerHTML = `<span class="oi">${t.icone}</span><span class="ot" style="font-size:12.5px">${t.nome}<small>${t.desc}</small></span>${sel ? '<span class="or ok">✓</span>' : ""}`;
+    };
+    paint();
+    b.addEventListener("click", () => {
+      if (cfg.sel.includes(t.k)) cfg.sel = cfg.sel.filter(x => x !== t.k);
+      else if (cfg.sel.length < 3) cfg.sel.push(t.k);
+      else UI.toast("Máximo de 3 personalidades — desmarque uma para trocar.");
+      paint(); sync();
+    });
+    lista.appendChild(b);
+  });
+  sync();
+  btnDone.addEventListener("click", fechar);
+  $("#pkClose", ov).addEventListener("click", fechar);
+};
+
 UI.create = function () {
   const roll = () => ({
     pais: pick(DATA.paises).k,
@@ -4152,8 +4294,12 @@ UI.create = function () {
         <span class="ot">${(FERTILIDADE_OPCOES.find(o => o.k === cfg.fertilidade) || FERTILIDADE_OPCOES[0]).nome}<small>Decide a chance de ter filhos — ou o caminho da adoção</small></span>
         <span class="oc">›</span>
       </button>
-      <div class="sec">Traços de personalidade <small style="text-transform:none;letter-spacing:0;font-weight:500">(escolha até 3)</small></div>
-      <div id="trRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+      <div class="sec">🧬 Personalidade</div>
+      <button class="pickbtn" id="btnTraco">
+        <span class="oi">🧬</span>
+        <span class="ot">${cfg.sel && cfg.sel.length ? cfg.sel.map(k => (DATA.traits.find(t => t.k === k) || {}).nome).filter(Boolean).join(", ") : "Escolher personalidade"}<small>Toque para ver todas as personalidades do jogo (escolha até 3)</small></span>
+        <span class="oc">›</span>
+      </button>
       <div class="btnrow mt20"><button class="btn" id="reroll">🎲 Sortear tudo</button>
         <button class="btn primary" style="flex:1" id="nascer">Nascer</button></div>`;
 
@@ -4174,22 +4320,7 @@ UI.create = function () {
       cfg.fertilidade = k;
       build();
     }));
-    const tr = $("#trRow", body);
-    tracos.forEach(t => {
-      const b = document.createElement("button");
-      b.className = "opt"; b.style.padding = "10px";
-      const sel = cfg.sel && cfg.sel.includes(t.k);
-      b.innerHTML = `<span class="oi">${t.icone}</span><span class="ot" style="font-size:12.5px">${t.nome}<small>${t.desc}</small></span>${sel ? '<span class="or ok">✓</span>' : ""}`;
-      if (sel) b.style.cssText += ";background:rgba(47,224,200,.28);border-color:#2fe0c8;box-shadow:0 0 18px rgba(47,224,200,.3)";
-      b.addEventListener("click", () => {
-        cfg.sel = cfg.sel || [];
-        if (cfg.sel.includes(t.k)) cfg.sel = cfg.sel.filter(x => x !== t.k);
-        else if (cfg.sel.length < 3) cfg.sel.push(t.k);
-        else UI.toast("Máximo de 3 traços.");
-        build();
-      });
-      tr.appendChild(b);
-    });
+    $("#btnTraco", body).addEventListener("click", () => this.traitPicker(cfg, () => build()));
     const btnReroll = $("#reroll", body);
     btnReroll.addEventListener("click", () => {
       const sel = cfg.sel; cfg = roll(); cfg.sel = sel; tracos = tracosSorteados(); nomeSugerido = null; build();

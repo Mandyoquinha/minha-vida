@@ -103,6 +103,42 @@ UI.createPicker = function (tipo, cfg, aplicar) {
   $("#pkClose", ov).addEventListener("click", fechar);
 };
 
+/* Lista COMPLETA de personalidades, com marcação de até 3 escolhidas */
+UI.traitPicker = function (cfg, done) {
+  const ov = this.els.overlay;
+  cfg.sel = cfg.sel || [];
+  const fechar = () => { ov.classList.remove("on"); ov.innerHTML = ""; if (done) done(); };
+  ov.classList.add("on");
+  ov.innerHTML = `<div class="picker"><div class="picker-sheet">
+      <div class="picker-head"><h3>🧬 Todas as personalidades</h3><button class="iconbtn" id="pkClose">✕</button></div>
+      <div class="hint" style="padding:0 14px 8px">Escolha até <b>3</b>. Elas mudam conversas, riscos, estudo, crime e a reação da família durante a vida toda.</div>
+      <div class="picker-list" id="pkList"></div>
+      <div style="padding:12px 14px"><button class="btn primary wide" id="pkDone">Concluído</button></div>
+    </div></div>`;
+  const lista = $("#pkList", ov);
+  const btnDone = $("#pkDone", ov);
+  const sync = () => { btnDone.textContent = `Concluído (${cfg.sel.length}/3)`; };
+  DATA.traits.forEach(t => {
+    const b = document.createElement("button");
+    const paint = () => {
+      const sel = cfg.sel.includes(t.k);
+      b.className = "opt" + (sel ? " selected" : "");
+      b.innerHTML = `<span class="oi">${t.icone}</span><span class="ot" style="font-size:12.5px">${t.nome}<small>${t.desc}</small></span>${sel ? '<span class="or ok">✓</span>' : ""}`;
+    };
+    paint();
+    b.addEventListener("click", () => {
+      if (cfg.sel.includes(t.k)) cfg.sel = cfg.sel.filter(x => x !== t.k);
+      else if (cfg.sel.length < 3) cfg.sel.push(t.k);
+      else UI.toast("Máximo de 3 personalidades — desmarque uma para trocar.");
+      paint(); sync();
+    });
+    lista.appendChild(b);
+  });
+  sync();
+  btnDone.addEventListener("click", fechar);
+  $("#pkClose", ov).addEventListener("click", fechar);
+};
+
 UI.create = function () {
   const roll = () => ({
     pais: pick(DATA.paises).k,
@@ -159,8 +195,12 @@ UI.create = function () {
         <span class="ot">${(FERTILIDADE_OPCOES.find(o => o.k === cfg.fertilidade) || FERTILIDADE_OPCOES[0]).nome}<small>Decide a chance de ter filhos — ou o caminho da adoção</small></span>
         <span class="oc">›</span>
       </button>
-      <div class="sec">Traços de personalidade <small style="text-transform:none;letter-spacing:0;font-weight:500">(escolha até 3)</small></div>
-      <div id="trRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+      <div class="sec">🧬 Personalidade</div>
+      <button class="pickbtn" id="btnTraco">
+        <span class="oi">🧬</span>
+        <span class="ot">${cfg.sel && cfg.sel.length ? cfg.sel.map(k => (DATA.traits.find(t => t.k === k) || {}).nome).filter(Boolean).join(", ") : "Escolher personalidade"}<small>Toque para ver todas as personalidades do jogo (escolha até 3)</small></span>
+        <span class="oc">›</span>
+      </button>
       <div class="btnrow mt20"><button class="btn" id="reroll">🎲 Sortear tudo</button>
         <button class="btn primary" style="flex:1" id="nascer">Nascer</button></div>`;
 
@@ -181,22 +221,7 @@ UI.create = function () {
       cfg.fertilidade = k;
       build();
     }));
-    const tr = $("#trRow", body);
-    tracos.forEach(t => {
-      const b = document.createElement("button");
-      b.className = "opt"; b.style.padding = "10px";
-      const sel = cfg.sel && cfg.sel.includes(t.k);
-      b.innerHTML = `<span class="oi">${t.icone}</span><span class="ot" style="font-size:12.5px">${t.nome}<small>${t.desc}</small></span>${sel ? '<span class="or ok">✓</span>' : ""}`;
-      if (sel) b.style.cssText += ";background:rgba(47,224,200,.28);border-color:#2fe0c8;box-shadow:0 0 18px rgba(47,224,200,.3)";
-      b.addEventListener("click", () => {
-        cfg.sel = cfg.sel || [];
-        if (cfg.sel.includes(t.k)) cfg.sel = cfg.sel.filter(x => x !== t.k);
-        else if (cfg.sel.length < 3) cfg.sel.push(t.k);
-        else UI.toast("Máximo de 3 traços.");
-        build();
-      });
-      tr.appendChild(b);
-    });
+    $("#btnTraco", body).addEventListener("click", () => this.traitPicker(cfg, () => build()));
     const btnReroll = $("#reroll", body);
     btnReroll.addEventListener("click", () => {
       const sel = cfg.sel; cfg = roll(); cfg.sel = sel; tracos = tracosSorteados(); nomeSugerido = null; build();

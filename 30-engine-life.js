@@ -10,6 +10,7 @@ function makeName(p, gender) {
 
 function newLife(opts) {
   opts = opts || {};
+  annualBusy = false;
   const p = DATA.paises.find(x => x.k === opts.pais) || wpick(DATA.paises.map(d => ({ ...d, w: d.k === "br" ? 5 : 1 })));
   const gender = opts.gender || (chance(0.5) ? "m" : "f");
   const fam = (opts.familia && DATA.familias.find(f => f.k === opts.familia)) || weightedFamilia();
