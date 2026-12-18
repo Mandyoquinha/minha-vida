@@ -421,7 +421,7 @@ UI.renascer = function (filho) {
     if (r.kind === "amigo" && !r.vivo) continue;
     S.rels.push(r);
   }
-  log(`🧬 Você voltou como <b>${esc(S.nome)}</b>, filho(a) de ${esc((morto && morto.nome) || "alguém")} — a vida que você teve virou história de família. Herança da geração: <b>${money(herdou)}</b>.`, "age");
+  log(`🧬 Você voltou como <b>${esc(S.nome)}</b>, filho(a) de ${esc((morto && morto.nome) || "alguém")} — a vida que você teve virou história de família. Herança da geração: <b>${money(herdou)}</b>.`, "birth");
   this.openTab = "occ"; this.sheet("occ");
 };
 

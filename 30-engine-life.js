@@ -102,7 +102,7 @@ function newLife(opts) {
   if (opts.tracos && opts.tracos.length) S.tracos = opts.tracos;
   else S.tracos = some(DATA.traits.map(t => t.k), ri(1, 2));
 
-  log(`💠 <b>${S.nome}</b> nasceu${S.cidade ? ` em <b>${esc(S.cidade.nome)}</b>` : ""}, ${S.paisNome}, no dia ${ri(1, 28)}/${ri(1, 12)}/${S.anoNascimento}. Família ${fam.nome.toLowerCase()} — mãe ${mae.prof}, pai ${pai.prof}.`, "age");
+  log(`💠 <b>${S.nome}</b> nasceu${S.cidade ? ` em <b>${esc(S.cidade.nome)}</b>` : ""}, ${S.paisNome}, no dia ${ri(1, 28)}/${ri(1, 12)}/${S.anoNascimento}. Família ${fam.nome.toLowerCase()} — mãe ${mae.prof}, pai ${pai.prof}.`, "birth");
   const roupa = DATA.roupas.find(r => r.k === S.roupa);
   if (roupa && roupa.fx) addStats(roupa.fx);
   const mundoAno = DATA.eventosMundo.find(e => e.a === S.anoNascimento);
