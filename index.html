@@ -1327,7 +1327,7 @@ function ageUp() {
 
   S.pending = fila.map(e => e.id);
   if (fila.length) {
-    showNextEvent(fila, () => { annualBusy = false; afterAge(); });
+    showNextEvent(fila, () => { annualBusy = false; afterAge(); aiMomentoAutomatico(); });
   } else {
     annualBusy = false;
     afterAge();
@@ -3876,11 +3876,12 @@ const AI_LS = "minhavida.ai.v1";
    Este slot existe só para quem aceita o risco e quer jogar sem configurar. */
 const IA_CHAVE_EMBUTIDA = "";
 function aiCfg() {
-  try {
-    const c = JSON.parse(localStorage.getItem(AI_LS)) || {};
-    if (!c.key && IA_CHAVE_EMBUTIDA) c.key = IA_CHAVE_EMBUTIDA;
-    return c;
-  } catch (e) { return IA_CHAVE_EMBUTIDA ? { key: IA_CHAVE_EMBUTIDA } : {}; }
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem(AI_LS)) || {}; } catch (e) { c = {}; }
+  if (!c.url) c.url = "https://api.openai.com/v1/chat/completions";
+  if (!c.model) c.model = "gpt-4o-mini";
+  if (!c.key && IA_CHAVE_EMBUTIDA) c.key = IA_CHAVE_EMBUTIDA;
+  return c;
 }
 function salvarAiCfg(cfg) { localStorage.setItem(AI_LS, JSON.stringify(cfg)); }
 function aiAtiva() { const c = aiCfg(); return !!(c.url && c.key); }
@@ -3888,27 +3889,68 @@ function aiAtiva() { const c = aiCfg(); return !!(c.url && c.key); }
 function contextoVida() {
   const limpar = t => String(t).replace(/<[^>]*>/g, "");
   const tracos = S.tracos.map(k => (DATA.traits.find(t => t.k === k) || {}).nome).filter(Boolean).join(", ") || "nenhum";
-  const ultimos = S.log.slice(-6).map(x => `${x.i} anos: ${limpar(x.t)}`).join(" | ");
-  return `Personagem: ${S.nome}, ${S.idade} anos, vive em ${S.paisNome} (moeda local: ${moedaAtual().s}).`
-    + ` Traços: ${tracos}. Sexualidade: ${({ hetero: "heterossexual", bi: "bissexual", homem: "homossexual", mulher: "sapphic" })[S.sexualidade] || "heterossexual"}.`
-    + ` Família: nível ${S.familia}${DATA.familias.find(f => f.k === S.familia) ? " (" + DATA.familias.find(f => f.k === S.familia).nome + ")" : ""}. Trabalho: ${S.job ? S.job.nome : "desempregado(a)"}.`
+  const ultimos = S.log.slice(-10).map(x => `${x.i} ${x.idade || ""} anos: ${limpar(x.t)}`).join(" | ");
+  const rotKind = { mae: "mãe", pai: "pai", irma: "irmã", irmao: "irmão", "avó": "avó", "avô": "avô", par: "parceiro(a)", filho: "filho(a)", amigo: "amigo(a)", inimigo: "inimigo", pet: "animal de estimação", ex: "ex" };
+  const vivos = (S.rels || []).filter(r => r.vivo);
+  const pessoasRel = vivos.slice(0, 10).map(r => `${r.nome.split(" ")[0]} (${rotKind[r.kind] || r.kind}, relação ${Math.round(r.rel)})`).join("; ") || "nenhuma";
+  const marcas = [];
+  if (S.titulo) marcas.push(`tem título de ${S.titulo.nome}`);
+  if (S.mafia) marcas.push(`atua numa família do crime (${(DATA.mafia.niveis || [])[S.mafia.nivel] || "recruta"}, ${S.mafia.feitos} feitos, ${S.mafia.recusas} recusas)`);
+  if (S.julgamento) marcas.push(`já foi julgado por ${S.julgamento.crime} em ${S.julgamento.ano}`);
+  if (S.prisao) marcas.push(`está preso, faltam ${S.prisao.restante} ano(s)`);
+  if ((S.kills || 0) > 0) marcas.push(`tem ${S.kills} pessoa(s) com a conta resolvida à força`);
+  if (S.flags && S.flags.ditadura) marcas.push(`governe o país como ditador`);
+  if (S.flags && S.flags.sequela) marcas.push(`carrega uma sequela de uma tentativa de suicídio no passado`);
+  if (S.doencas && S.doencas.length) marcas.push(`doenças: ${S.doencas.map(d => { const i = (typeof doencaInfo === "function" ? doencaInfo(d.k) : null) || {}; return i.nome || d.k; }).join(", ")}`);
+  const mems = (S.memoriasIA || []).map(m => `${m.idade} anos — ${m.t}: ${m.r}`).join(" | ");
+  return `Personagem: ${S.nome}${S.titulo ? ", " + S.titulo.nome : ""}, ${S.idade} anos, vive em ${S.paisNome}${S.cidade ? " (" + S.cidade.nome + ")" : ""} (moeda local: ${moedaAtual().s}). Ano atual: ${S.ano}.`
+    + ` Traços: ${tracos}. Sexualidade: ${({ hetero: "heterossexual", bi: "bissexual", homem: "homossexual", mulher: "sapphic" })[S.sexualidade] || "heterossexual"}. Gênero: ${({ cis: "cisgênero", trans: "transgênero", fluido: "gênero fluido", "nao-binario": "não-binário" })[S.generoId] || "cisgênero"}.`
+    + ` Família: nível ${S.familia}${DATA.familias.find(f => f.k === S.familia) ? " (" + DATA.familias.find(f => f.k === S.familia).nome + ")" : ""}. Trabalho: ${S.job ? S.job.nome : "desempregado(a)"}${S.job2 ? ", segundo emprego: " + S.job2.nome : ""}.`
     + ` Escola: ${S.edu.etapa}${S.edu.curso ? ", cursando " + nomeCurso(S.edu.curso) : ""}.`
-    + ` Dinheiro: ${S.money} (unidade base do país). Fama: ${S.fame}. Karma: ${S.karma}.`
+    + ` Dinheiro: ${S.money} (unidade base do país). Fama: ${S.fame}. Karma: ${S.karma}. Poder político: ${S.poder || 0}.`
     + ` Status: saúde ${Math.round(S.stats.health)}, felicidade ${Math.round(S.stats.happy)}, inteligência ${Math.round(S.stats.smarts)}, aparência ${Math.round(S.stats.looks)}.`
-    + (S.cidade ? ` Cidade natal: ${S.cidade.nome}.` : "")
+    + (marcas.length ? ` Marcas da vida: ${marcas.join("; ")}.` : "")
     + (S.social ? ` Rede social: ${S.social.seguidores} seguidores, ${S.social.posts.length} posts.` : "")
-    + ` Pessoas com memória própria: ${(S.pessoas || []).filter(p => p.vivo).slice(0, 6).map(p => `${p.nome.split(" ")[0]} (${p.tag || "conhecido"}, ${p.prof || "sem profissão"}, favor ${p.mem.favor}, rancor ${p.mem.rancor})`).join("; ") || "nenhuma ainda"}.`
+    + ` Pessoas próximas: ${pessoasRel}.`
+    + ` NPCs com memória própria: ${(S.pessoas || []).filter(p => p.vivo).slice(0, 6).map(p => `${p.nome.split(" ")[0]} (${p.tag || "conhecido"}, ${p.prof || "sem profissão"}, favor ${p.mem.favor}, rancor ${p.mem.rancor})`).join("; ") || "nenhuma ainda"}.`
+    + (mems ? ` Memórias de momentos marcantes: ${mems}.` : "")
     + ` Últimos registros da vida: ${ultimos || "início de vida"}.`;
 }
 
-const SYS_NARRADOR = "Você é o narrador de um simulador de vida em português do Brasil, estilo BitLife. Responda SOMENTE com um objeto JSON válido, sem markdown, sem crases, sem comentários. Formato exato: {\"icone\":\"um emoji\",\"titulo\":\"título curto\",\"texto\":\"o momento em 2 a 5 frases, em segunda pessoa\",\"opts\":[{\"t\":\"opção curta\",\"s\":\"descrição de uma linha\",\"stats\":{\"health\":0,\"happy\":0,\"smarts\":0,\"looks\":0},\"money\":0,\"log\":\"o que acontece depois da escolha, em 1 a 2 frases\"}]}. Regras: 2 a 4 opções; deltas de status entre -20 e +20; dinheiro é número na unidade base do país (pode ser negativo); o momento deve ser interessante, encaixar na vida descrita no contexto e oferecer escolhas reais com consequências; temas pesados (drogas, bebida, depressão, ansiedade, identidade, sexualidade) são permitidos se tratados com responsabilidade e realismo; NUNCA descreva métodos de suicídio ou automutilação — se o contexto indicar crise, ofereça opções de ajuda (ligar 188/CVV, ir ao hospital, falar com alguém de confiança) e a recovery; não mencione que é uma IA nem peça dados do jogador.";
+function guardarMemoriaIA(titulo, texto) {
+  if (!S) return;
+  S.memoriasIA = S.memoriasIA || [];
+  const limpar = t => String(t || "").replace(/<[^>]*>/g, "").slice(0, 110);
+  S.memoriasIA.push({ ano: S.ano, idade: S.idade, t: limpar(titulo).slice(0, 60), r: limpar(texto) });
+  if (S.memoriasIA.length > 14) S.memoriasIA = S.memoriasIA.slice(-14);
+}
+
+/* diretrizes que giram a cada momento — a IA nunca repete o tipo de pedido */
+const DIRETRIZES_IA = [
+  "Crie UM momento totalmente novo e inesperado para essa vida — algo que nunca aconteceu antes e que surprise o jogador.",
+  "Narre um fato marcante do último ano dessa vida e ofereça escolhas reais sobre como lidar com ele.",
+  "Traga de volta alguém que já aparece no contexto (família, amigo, inimigo, parceiro, colega) com um problema ou uma surpresa nova.",
+  "Crie uma oportunidade que possa mudar a vida: dinheiro, amor, carreira, fama ou perigo.",
+  "Crie um dilema moral difícil, sem resposta óbvia, onde toda escolha custa alguma coisa.",
+  "Crie um momento engraçado, absurdo ou ternurento que alivie a tensão da vida.",
+  "Crie a consequência de algo que já aconteceu nessa vida — uma escolha antiga voltando para cobrar.",
+  "Crie um encontro com um desconhecido que muda o rumo da vida do personagem.",
+];
+let ultimaDiretrizIA = -1;
+function diretrizIA() {
+  let i; do { i = ri(0, DIRETRIZES_IA.length - 1); } while (i === ultimaDiretrizIA && DIRETRIZES_IA.length > 1);
+  ultimaDiretrizIA = i;
+  return DIRETRIZES_IA[i];
+}
+
+const SYS_NARRADOR = "Você é o narrador de um simulador de vida em português do Brasil, estilo BitLife — um narrador brilhante, criativo e com memória. Responda SOMENTE com um objeto JSON válido, sem markdown, sem crases, sem comentários. Formato exato: {\"icone\":\"um emoji\",\"titulo\":\"título curto\",\"texto\":\"o momento em 2 a 5 frases, em segunda pessoa\",\"opts\":[{\"t\":\"opção curta\",\"s\":\"descrição de uma linha\",\"stats\":{\"health\":0,\"happy\":0,\"smarts\":0,\"looks\":0},\"money\":0,\"log\":\"o que acontece depois da escolha, em 1 a 2 frases\"}]}. Regras: 2 a 4 opções; deltas de status entre -20 e +20; dinheiro é número na unidade base do país (pode ser negativo); o momento deve ser interessante, encaixar na vida descrita no contexto e ofereça escolhas reais com consequências visíveis; USE a memória — cite nomes de pessoas do contexto, retome fatos das memórias e dos registros recentes e faça o momento parecer continuação natural dessa vida específica; INOVE — invente situações originais, nunca genéricas, e nunca repita o mesmo tipo de momento duas vezes seguidas; temas pesados (drogas, bebida, depressão, ansiedade, identidade, sexualidade, crime) são permitidos se tratados com responsabilidade e realismo; NUNCA descreva métodos de suicídio ou automutilação — se o contexto indicar crise, ofereça opções de ajuda (ligar 188/CVV, ir ao hospital, falar com alguém de confiança) e a recovery; não mencione que é uma IA nem peça dados do jogador.";
 
 async function pedirMomentoIA() {
   const c = aiCfg();
   const r = await fetch(c.url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
-    body: JSON.stringify({ model: c.model || "gpt-4o-mini", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\nCrie UM momento especial para essa vida agora." }], temperature: 1.0 })
+    body: JSON.stringify({ model: c.model || "gpt-4o-mini", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\n" + diretrizIA() }], temperature: 1.0 })
   });
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
@@ -3921,14 +3963,16 @@ async function pedirMomentoIA() {
 }
 
 function eventoDaIA(ev) {
+  const CHAVES = ["health", "happy", "smarts", "looks"];
   const opts = ev.opts.slice(0, 4).map(o => ({
     i: "▫️", t: esc(o.t || "…"), s: o.s ? esc(o.s) : "",
     fx: () => ({
-      stats: o.stats && typeof o.stats === "object" ? o.stats : {},
+      stats: o.stats && typeof o.stats === "object" ? Object.fromEntries(Object.entries(o.stats).filter(([k]) => CHAVES.includes(k)).map(([k, v]) => [k, Math.max(-20, Math.min(20, Number(v) || 0))])) : {},
       money: typeof o.money === "number" ? Math.round(o.money) : 0,
       text: o.log ? esc(o.log) : "", k: "good"
     })
   }));
+  guardarMemoriaIA(ev.titulo, ev.texto);
   UI.event({ icone: ev.icone || "✨", titulo: esc(ev.titulo || "Um momento da sua vida"), note: "Narrado pela sua IA", texto: esc(ev.texto || ""), opts }, () => { UI.closeSheet(); UI.renderAll(); persist(); });
 }
 
@@ -3946,13 +3990,27 @@ async function momentoIA() {
 function momentoLocal() {
   const list = DATA.momentosLocais || [];
   const m = list.length ? pick(list) : { icone: "✨", titulo: "Um momento seu", texto: "A vida segue, com suas escolhas.", opts: [{ t: "Seguir em frente", s: "O próximo ano começa", fx: () => ({ stats: { happy: 3 } }) }] };
+  guardarMemoriaIA(m.titulo, m.texto);
   UI.event({ icone: m.icone || "✨", titulo: m.titulo, note: "Momento da sua vida", texto: m.texto, opts: m.opts }, () => { UI.closeSheet(); UI.renderAll(); persist(); });
+}
+
+/* Momentos automáticos: com a IA ativa e o modo ligado, o narrador por vezes
+   escreve um evento novo sozinho depois dos eventos do ano. */
+function aiMomentoAutomatico() {
+  try {
+    const c = aiCfg();
+    if (!c.auto || !aiAtiva() || !S || S.phase !== "alive" || S.idade < 6 || S.prisao) return;
+    if (!chance(0.3)) return;
+    pedirMomentoIA().then(ev => {
+      if (S && S.phase === "alive") eventoDaIA(ev);
+    }).catch(() => { /* silencioso: o ano já foi narrado pelo jogo */ });
+  } catch (e) { /* silencioso */ }
 }
 
 PANELS.ia = function () {
   const c = aiCfg();
   const itens = [];
-  itens.push({ hint: "A IA é <b>opcional</b>: o jogo inteiro funciona offline com o narrador local. Se quiser momentos escritos por uma IA de verdade, cole <b>a sua própria chave de API</b> — ela fica salva <b>somente neste aparelho</b> (localStorage) e nunca é enviada para o site, para o jogo ou para o repositório." });
+  itens.push({ hint: "A IA é <b>opcional</b>: o jogo inteiro funciona offline com o narrador local. Com a IA ligada, ela <b>memoriza sua vida</b> (pessoas, marcas, memórias) e cria <b>eventos novos e originais</b> a cada momento — nunca repete o tipo de pedido. Você pode gerar momentos sob demanda ou ligar os <b>momentos automáticos</b> (ela escreve surpresas sozinha depois de alguns aniversários). A chave de API fica salva <b>somente neste aparelho</b> (localStorage) — exceto se uma chave estiver embutida no código pelo dono do jogo." });
   itens.push({ html: `<div class="card" style="display:flex;flex-direction:column;gap:10px">
     <label style="font-size:12px;color:var(--ink-3)">Endpoint (compatível com OpenAI)</label>
     <input id="aiUrl" type="text" autocomplete="off" value="${esc(c.url || "https://api.openai.com/v1/chat/completions")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
@@ -3974,10 +4032,11 @@ PANELS.ia = function () {
   } });
   itens.push({ i: "🗑️", t: "Apagar chave e configuração", s: "Remove do localStorage deste aparelho", rk: "no", disabled: !aiAtiva(), on: () => { localStorage.removeItem(AI_LS); UI.toast("Configuração apagada."); UI.refresh(); } });
   itens.push({ sec: "✨ Gerar momento" });
-  itens.push({ i: "✨", t: "Momento especial (IA)", s: "Um evento único escrito pela IA para a sua vida", r: aiAtiva() ? "IA" : "narrador local", disabled: !!ago("iaMomento"), on: () => { spend("iaMomento"); UI.closeSheet(); momentoIA(); } });
+  itens.push({ i: "✨", t: "Momento especial (IA)", s: "Um evento único escrito pela IA para a sua vida — ela usa as memórias da sua vida e inventa algo novo a cada vez", r: aiAtiva() ? "IA" : "narrador local", disabled: !!ago("iaMomento"), on: () => { spend("iaMomento"); UI.closeSheet(); momentoIA(); } });
+  itens.push({ i: "🔁", t: "Momentos automáticos da IA", s: "A partir dos 6 anos, depois do aniversário a IA pode escrever um evento novo sozinho (~30% dos anos)", rk: c.auto ? "ok" : "", disabled: !aiAtiva(), on: () => { salvarAiCfg({ ...c, auto: !c.auto }); UI.toast(c.auto ? "🔁 Momentos automáticos desligados." : "🔁 Momentos automáticos ligados — a IA vai narrar surpresa por aí."); UI.refresh(); } });
   itens.push({ i: "📖", t: "Momento do narrador local", s: "Sem internet, sem chave — sempre funciona", r: "offline", on: () => { UI.closeSheet(); momentoLocal(); } });
   itens.push({ hint: "Temas sensíveis: a IA recebe instruções para tratar saúde mental com responsabilidade e <b>nunca detalhar métodos de suicídio</b>. Em crise de verdade, no mundo real, ligue <b>188</b> (CVV) — gratuito, 24h." });
-  return { titulo: "🤖 Narrador de IA", sub: "Opcional · sua chave fica só no seu aparelho", itens };
+  return { titulo: "🤖 Narrador de IA", sub: "Opcional · memória de vida · momentos automáticos", itens };
 };
 
 /* ============ 49-panels-social.js ============ */

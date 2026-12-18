@@ -239,7 +239,7 @@ function ageUp() {
 
   S.pending = fila.map(e => e.id);
   if (fila.length) {
-    showNextEvent(fila, () => { annualBusy = false; afterAge(); });
+    showNextEvent(fila, () => { annualBusy = false; afterAge(); aiMomentoAutomatico(); });
   } else {
     annualBusy = false;
     afterAge();
