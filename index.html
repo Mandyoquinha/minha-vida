@@ -3935,12 +3935,12 @@ const AI_LS = "minhavida.ai.v1";
 /* ⚠️ ATENÇÃO: se você colar uma chave AQUI, ela vai para o repositório público
    e qualquer pessoa pode usá-la. Prefira colar a chave no painel (localStorage).
    Este slot existe só para quem aceita o risco e quer jogar sem configurar. */
-const IA_CHAVE_EMBUTIDA = "";
+const IA_CHAVE_EMBUTIDA = "AQ.Ab8RN6KwzhbzQKYWGNracgjBujnLDwBTeXPAYnP6q7p-kcCjvA";
 function aiCfg() {
   let c = {};
   try { c = JSON.parse(localStorage.getItem(AI_LS)) || {}; } catch (e) { c = {}; }
   if (!c.url) c.url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-  if (!c.model) c.model = "gemini-2.5-flash";
+  if (!c.model) c.model = "gemini-3.5-flash-lite";
   if (!c.key && IA_CHAVE_EMBUTIDA) c.key = IA_CHAVE_EMBUTIDA;
   return c;
 }
@@ -4011,7 +4011,7 @@ async function pedirMomentoIA() {
   const r = await fetch(c.url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
-    body: JSON.stringify({ model: c.model || "gemini-2.5-flash", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\n" + diretrizIA() }], temperature: 1.0 })
+    body: JSON.stringify({ model: c.model || "gemini-3.5-flash-lite", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\n" + diretrizIA() }], temperature: 1.0 })
   });
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
@@ -4078,10 +4078,10 @@ PANELS.ia = function () {
     <label style="font-size:12px;color:var(--ink-3)">Chave da API (Gemini começa com AIza…)</label>
     <input id="aiKey" type="password" autocomplete="off" placeholder="Cole sua chave aqui" value="${esc(c.key || "")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
     <label style="font-size:12px;color:var(--ink-3)">Modelo</label>
-    <input id="aiModel" type="text" autocomplete="off" value="${esc(c.model || "gemini-2.5-flash")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
+    <input id="aiModel" type="text" autocomplete="off" value="${esc(c.model || "gemini-3.5-flash-lite")}" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px">
   </div>` });
   itens.push({ i: "💾", t: "Salvar configuração", s: aiAtiva() ? "IA ativa neste aparelho" : "Sem chave salva ainda", rk: aiAtiva() ? "ok" : "", on: () => {
-    const url = ($("#aiUrl") || {}).value || "", key = ($("#aiKey") || {}).value || "", model = ($("#aiModel") || {}).value || "gemini-2.5-flash";
+    const url = ($("#aiUrl") || {}).value || "", key = ($("#aiKey") || {}).value || "", model = ($("#aiModel") || {}).value || "gemini-3.5-flash-lite";
     if (!url.trim() || !key.trim()) { UI.toast("Preencha URL e chave."); return; }
     salvarAiCfg({ url: url.trim(), key: key.trim(), model: model.trim() });
     UI.toast("💾 Configuração salva neste aparelho."); UI.refresh();
@@ -4153,7 +4153,7 @@ async function comentariosIA(post) {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
     body: JSON.stringify({
-      model: c.model || "gemini-2.5-flash",
+      model: c.model || "gemini-3.5-flash-lite",
       messages: [
         { role: "system", content: "Você é um gerador de comentários de rede social em português do Brasil. Responda SOMENTE com JSON válido: {\"comentarios\":[{\"nome\":\"nome curto\",\"texto\":\"comentário de até 12 palavras\"}]}. Gere 2 a 4 comentários realistas e variados (amigos, conhecidos, um troll leve). Nomes fictícios brasileiros ou do país do usuário. Sem markdown." },
         { role: "user", content: `O usuário ${S.nome}, ${S.idade} anos, tem ${S.social.seguidores} seguidores e postou: "${post.t}". Gere os comentários.` }
