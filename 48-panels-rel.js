@@ -2,7 +2,7 @@
    10. Painéis: relações, bens, mundo
    ============================================================ */
 function relBar(r) {
-  const cor = r.rel > 70 ? "linear-gradient(90deg,#14b86a,#4ade80)" : r.rel > 40 ? "linear-gradient(90deg,#c99400,#ffc23d)" : "linear-gradient(90deg,#c0392b,#ff6b6b)";
+  const cor = r.rel > 70 ? "linear-gradient(90deg,#12c97e,#2fe79a)" : r.rel > 40 ? "linear-gradient(90deg,#e0980a,#ffc42e)" : "linear-gradient(90deg,#e0294a,#ff6b7d)";
   return `<span style="display:inline-block;width:70px;height:6px;border-radius:99px;background:rgba(0,0,0,.4);vertical-align:middle;overflow:hidden;margin-right:6px"><span style="display:block;height:100%;width:${clamp(r.rel, 0, 100)}%;background:${cor}"></span></span>`;
 }
 
@@ -31,7 +31,7 @@ PANELS.rel = function () {
   if (S.idade >= 15) {
     itens.push({ sec: "💘 Conhecer alguém" });
     if (par) itens.push({ hint: "Você já está comprometido. Trair resolve algo e quebra tudo." });
-    itens.push({ i: "📱", t: "Aplicativo de namoro", s: `Seu visual ${S.stats.looks} pesa na seleção`, r: "match", disabled: !!ago("app"), on: () => { spend("app"); appNamoro(); UI.refresh(); } });
+    itens.push({ i: "📱", t: "Aplicativo de namoro", s: `Sua aparência ${S.stats.looks} pesa na seleção`, r: "match", disabled: !!ago("app"), on: () => { spend("app"); appNamoro(); UI.refresh(); } });
     itens.push({ i: "🍸", t: "Paquerar em um bar", s: "Depende de coragem e aparência", r: "sorte", disabled: !!ago("bar"), on: () => { spend("bar"); barPaquera(); UI.refresh(); } });
     itens.push({ i: "🎭", t: "Ir a um evento social", s: "Network e romance no mesmo lugar", r: S.money > 900 ? money(900) : "sem saldo", disabled: !!ago("evento") || S.money < 900, on: () => { spend("evento"); pay(900); eventoSocial(); UI.refresh(); } });
   }
@@ -72,8 +72,8 @@ function eventoSocial() {
 PANELS.pessoa = function () {
   const r = S.rels.find(x => x.key === UI.ctx);
   if (!r) return { titulo: "—", itens: [{ hint: "Essa pessoa saiu da sua vida." }] };
-  const itens = [{ html: `<div class="card"><div class="row"><div class="avatar" style="width:40px;height:40px;flex:0 0 40px;font-size:19px">${r.sexo === "mulher" ? "👩" : "👨"}</div><div style="flex:1"><b>${esc(r.nome)}</b><div style="font-size:11.5px;color:#8790c4">${r.rotulo || ""} · ${r.vivo ? r.idade + " anos" : "falecido(a)"}</div></div></div>
-    <div style="margin-top:10px"><div class="bar"><i style="width:${clamp(r.rel, 0, 100)}%;background:linear-gradient(90deg,#e0357d,#ff6fa5)"></i></div><div style="font-size:11px;color:#b9c0e8;margin-top:5px">${Math.round(r.rel)}% de proximidade${r.prof ? " · " + r.prof : ""}</div></div></div>` }];
+  const itens = [{ html: `<div class="card"><div class="row"><div class="avatar" style="width:40px;height:40px;flex:0 0 40px;font-size:19px">${r.sexo === "mulher" ? "👩" : "👨"}</div><div style="flex:1"><b>${esc(r.nome)}</b><div style="font-size:11.5px;color:var(--ink-3)">${r.rotulo || ""} · ${r.vivo ? r.idade + " anos" : "falecido(a)"}</div></div></div>
+    <div style="margin-top:10px"><div class="bar"><i style="width:${clamp(r.rel, 0, 100)}%;background:linear-gradient(90deg,#e02f7f,#ff64ae);box-shadow:0 0 12px rgba(255,100,174,.6)"></i></div><div style="font-size:11px;color:var(--ink-2);margin-top:5px">${Math.round(r.rel)}% de proximidade${r.prof ? " · " + r.prof : ""}</div></div></div>` }];
   if (!r.vivo) return { titulo: esc(r.nome.split(" ")[0]), sub: "Só memórias", itens };
 
   const A = (k, t, s, ic, on, r2) => itens.push({ i: ic, t, s, r: r2 || "1x/ano", disabled: !!ago(k + r.key), on: () => { spend(k + r.key); on(); UI.refresh(); UI.renderAll(); persist(); } });
@@ -245,7 +245,7 @@ PANELS.pront = function () {
       <div class="kv"><span>Patrimônio</span><b>${money(netWorth())}</b></div>
       <div class="kv"><span>Fama</span><b>${S.fame}/100 · ${fameLevel()}</b></div>
       <div class="kv"><span>Karma</span><b>${S.karma}/100 · ${karmaLabel()}</b></div>
-      <div class="kv"><span>Antecedente criminal</span><b style="color:${S.registro ? "#ff6b6b" : "#4ade80"}">${S.registro ? "Sim" : "Não"}</b></div>
+      <div class="kv"><span>Antecedente criminal</span><b style="color:${S.registro ? "var(--red)" : "var(--green)"}">${S.registro ? "Sim" : "Não"}</b></div>
       <div class="kv"><span>Viagens</span><b>${S.viagens || 0}</b></div>
       <div class="kv"><span>Pessoas na vida</span><b>${S.rels.length}</b></div>
       <div class="kv"><span>Eventos vividos</span><b>${S.eventosVistos.length}</b></div>

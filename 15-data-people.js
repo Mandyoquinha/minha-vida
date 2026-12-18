@@ -61,7 +61,7 @@ DATA.traits = [
   { k: "gentil", nome: "Gentil", icone: "🕊️", desc: "Relacionamentos sobem mais rápido, karma alto" },
   { k: "competitivo", nome: "Competitivo", icone: "🏆", desc: "+20% promoções, -Felicidade quando perde" },
   { k: "criativo", nome: "Criativo", icone: "🎨", desc: "Artes e música rendem o dobro" },
-  { k: "obstinado", nome: "Obstinado", icone: "🧱", desc: "Nada te derruba: recupera Vigor mais rápido" },
+  { k: "obstinado", nome: "Obstinado", icone: "🧱", desc: "Nada te derruba: recupera Saúde mais rápido" },
   { k: "carisma", nome: "Carismático", icone: "🗣️", desc: "+15% em entrevistas e fama" },
   { k: "perfeccionista", nome: "Perfeccionista", icone: "📐", desc: "Notas maiores, mas Felicidade cai mais" },
   { k: "sonhador", nome: "Sonhador", icone: "🌙", desc: "+Felicidade em viagens, mas dispersa nos estudos" },

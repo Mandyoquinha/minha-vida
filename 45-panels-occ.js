@@ -16,8 +16,8 @@ PANELS.occ = function () {
       titulo: "🔒 Na prisão", sub: `${S.prisao.restante} ano(s) restante(s) de ${S.prisao.total}`,
       itens: [
         { sec: "Cumprindo pena" },
-        { i: "🏋️", t: "Malhar no pátio", s: "+Vigor, +respeito dos detentos", r: "1x/ano", disabled: !!ago("prisaoGym"), on: () => { spend("prisaoGym"); addStat("health", ri(4, 8)); if (chance(0.2)) log("👊 Você ganhou respeito no bloco. Ninguém mais te incomoda.", "crime"); else log("🏋️ Treino pesado atrás das grades.", "warn"); UI.closeSheet(); } },
-        { i: "📚", t: "Estudar na biblioteca da cadeia", s: "+Mente", r: "1x/ano", disabled: !!ago("prisaoStudy"), on: () => { spend("prisaoStudy"); addStat("smarts", ri(3, 7)); log("📖 Você terminou um curso pelo programa da prisão.", "school"); UI.closeSheet(); } },
+        { i: "🏋️", t: "Malhar no pátio", s: "+Saúde, +respeito dos detentos", r: "1x/ano", disabled: !!ago("prisaoGym"), on: () => { spend("prisaoGym"); addStat("health", ri(4, 8)); if (chance(0.2)) log("👊 Você ganhou respeito no bloco. Ninguém mais te incomoda.", "crime"); else log("🏋️ Treino pesado atrás das grades.", "warn"); UI.closeSheet(); } },
+        { i: "📚", t: "Estudar na biblioteca da cadeia", s: "+Inteligência", r: "1x/ano", disabled: !!ago("prisaoStudy"), on: () => { spend("prisaoStudy"); addStat("smarts", ri(3, 7)); log("📖 Você terminou um curso pelo programa da prisão.", "school"); UI.closeSheet(); } },
         { i: "🧱", t: "Tentar fugir", s: "Quase nunca dá certo", r: "Risco alto", on: () => {
           const ok = chance(0.06 + S.stats.smarts / 900);
           if (ok) { log("🚁 Você escapou pelo muro dos fundos. Agora é um fugitivo.", "crime"); S.prisao = null; S.fugitivo = true; addStat("happy", 10); }
@@ -34,7 +34,7 @@ PANELS.occ = function () {
     const rot = e.etapa === "pre" ? "Primeira infância" : e.etapa === "fund" ? "Ensino Fundamental" : e.etapa === "medio" ? "Ensino Médio" : e.curso ? "Cursando " + nomeCurso(e.curso) : e.diploma >= 3 ? "Diploma superior" : e.abandonou ? "Sem diploma" : "Formado no ensino médio";
     itens.push({ i: "🎓", t: rot, s: `Notas: ${Math.round(e.notas)}/100 · ${e.reprovou ? e.reprovou + " reprovação(ões)" : "sem reprovações"}`, r: e.curso ? `${e.anosFeitos}/${((DATA.edu.cursos.concat(DATA.edu.tecnicos, DATA.edu.pos).find(c => c.k === e.curso) || {}).anos || 4)} anos` : "", disabled: true });
     if (["pre", "fund", "medio", "fac", "tec", "pos"].includes(e.etapa))
-      itens.push({ i: "📖", t: "Estudar mais", s: "+Mente, +notas, -Felicidade", r: "1x/ano", disabled: !!ago("study"), on: studyHarder });
+      itens.push({ i: "📖", t: "Estudar mais", s: "+Inteligência, +notas, -Felicidade", r: "1x/ano", disabled: !!ago("study"), on: studyHarder });
     if (e.etapa === "medio" && S.idade >= 16)
       itens.push({ i: "🚪", t: "Abandonar a escola", s: "Dá liberdade agora, fecha portas depois", r: "Irreversível", on: () => UI.confirm("Sair da escola aos " + S.idade + " anos?", "Você perde o diploma do ensino médio e várias carreiras.", () => { e.abandonou = true; e.etapa = "nenhuma"; log("🚪 Você largou a escola. Seus pais ficaram devastados.", "bad"); addStat("happy", 6); S.rels.forEach(r => { if (["mae", "pai"].includes(r.kind)) r.rel = clamp(r.rel - 18, 0, 100); }); UI.closeSheet(); }) });
   } else {

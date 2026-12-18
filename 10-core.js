@@ -70,14 +70,14 @@ function aplicarAnim() {
 }
 
 /* ---------- atributos ---------- */
-const STAT_KEYS = ["happy", "health", "smarts", "looks"];
+const STAT_KEYS = ["health", "happy", "smarts", "looks"];
 const STAT_META = {
+  health: { icon: "💪", label: "Saúde" },
   happy: { icon: "😄", label: "Felicidade" },
-  health: { icon: "💪", label: "Vigor" },
-  smarts: { icon: "🧠", label: "Mente" },
-  looks: { icon: "✨", label: "Visual" }
+  smarts: { icon: "🧠", label: "Inteligência" },
+  looks: { icon: "✨", label: "Aparência" }
 };
-/* "Vigor" em vez de "Saúde": o jogo não tem doenças — a barra mede energia e preparo físico. */
+/* A barra de Saúde mede corpo, energia e preparo físico — o jogo não tem doenças. */
 
 function stat(k) { return Math.round(S.stats[k]); }
 function addStat(k, d, silent) {

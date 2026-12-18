@@ -4,15 +4,18 @@ Um simulador de vida em estilo BitLife, mas mais detalhado e com escolhas que pe
 nascendo em um país e uma família aleatórios, você envelhece um ano por clique e cada
 ano traz contas, oportunidades, pessoas e consequências.
 
-**Não existe doença no jogo.** O que derruba você é o Vigor (a barra de corpo), a idade
-e os riscos que você mesmo escolheu. As mortes possíveis são velhice, corpo no limite,
-acidente e crime.
+**Não existe doença no jogo.** O que derruba você é a barra de Saúde (corpo, energia e
+preparo físico), a idade e os riscos que você mesmo escolheu. As mortes possíveis são
+velhice, corpo no limite, acidente e crime.
 
 ## Jogar
 
 Abra o link publicado abaixo em qualquer navegador (celular ou PC). Não precisa instalar nada.
 
 👉 https://mandyoquinha.github.io/minha-vida/
+
+Funciona igual no celular e no computador: as barras, os painéis e os eventos se adaptam ao
+tamanho da tela (inclusive em pé, deitado e em telas pequenas).
 
 Todo o progresso fica salvo no armazenamento do próprio navegador (`localStorage`),
 então dá para fechar e voltar depois. As **faixas conquistadas** e o registro de **vidas
@@ -55,8 +58,8 @@ segundo é só o arquivo de dois cliques no Desktop.
 
 ## Mecânicas principais
 
-- **Quatro atributos** (0–100): Felicidade, Vigor, Mente e Visual. Eles abrem e fecham
-  vagas, influenciam relacionamentos, calculam riscos e definem quanto tempo você vive.
+- **Quatro barras** (0–100): 💪 Saúde, 😄 Felicidade, 🧠 Inteligência e ✨ Aparência. Elas
+  abrem e fecham vagas, influenciam casamentos, calculam riscos e definem quanto tempo você vive.
 - **Riscos visíveis.** Botões com porcentagem são apostas calculadas a partir dos seus
   atributos. Sem porcentagem, a escolha é só escolha.
 - **Escola e carreira.** Notas, vestibular, técnico, faculdade, pós e bolsa determinam

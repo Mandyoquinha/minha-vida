@@ -81,14 +81,14 @@ UI.create = function () {
         <div class="row" style="margin-bottom:12px">
           <div class="avatar" style="width:56px;height:56px;flex:0 0 56px;font-size:28px">${cfg.genero === "m" ? "👦" : "👧"}</div>
           <div style="flex:1"><div style="font-size:17px;font-weight:800">${esc(nomeSugerido)}</div>
-          <div style="font-size:12px;color:#8790c4">${p.bandeira} ${p.nome} · família ${fam.nome}</div></div>
+          <div style="font-size:12px;color:var(--ink-3)">${p.bandeira} ${p.nome} · família ${fam.nome}</div></div>
         </div>
         <div class="genderpick">
           <button data-g="m" class="${cfg.genero === "m" ? "on" : ""}"><span class="e">👦</span>Menino</button>
           <button data-g="f" class="${cfg.genero === "f" ? "on" : ""}"><span class="e">👧</span>Menina</button>
         </div>
         <div class="kv mt14"><span>Sorte inicial</span><b>${fam.estrelas} ${fam.nome}</b></div>
-        <div class="kv"><span>Descrição</span><b style="font-weight:500;font-size:12px;color:#b9c0e8;text-align:right;max-width:60%">${fam.desc}</b></div>
+        <div class="kv"><span>Descrição</span><b style="font-weight:500;font-size:12px;color:var(--ink-2);text-align:right;max-width:60%">${fam.desc}</b></div>
       </div>
       <div class="sec">País de nascimento</div>
       <div style="display:flex;gap:7px;overflow-x:auto;padding-bottom:6px" id="paisRow"></div>
@@ -104,7 +104,7 @@ UI.create = function () {
       const b = document.createElement("button");
       b.className = "opt"; b.style.cssText = "min-width:112px;flex:0 0 auto;padding:9px 11px";
       b.innerHTML = `<span class="oi">${x.bandeira}</span><span class="ot" style="font-size:12px">${x.nome}</span>`;
-      if (x.k === cfg.pais) b.style.cssText += ";background:rgba(124,92,255,.28);border-color:#a48bff";
+      if (x.k === cfg.pais) b.style.cssText += ";background:rgba(139,92,255,.38);border-color:#b08bff;box-shadow:0 0 18px rgba(139,92,255,.34)";
       b.addEventListener("click", () => { cfg.pais = x.k; nomeSugerido = makeName(x, cfg.genero); build(); });
       pr.appendChild(b);
     });
@@ -113,7 +113,7 @@ UI.create = function () {
       const b = document.createElement("button");
       b.className = "opt"; b.style.cssText = "min-width:132px;flex:0 0 auto;padding:9px 11px";
       b.innerHTML = `<span class="ot" style="font-size:12px">${f.nome}<small>${f.estrelas}</small></span>`;
-      if (f.k === cfg.familia) b.style.cssText += ";background:rgba(124,92,255,.28);border-color:#a48bff";
+      if (f.k === cfg.familia) b.style.cssText += ";background:rgba(139,92,255,.38);border-color:#b08bff;box-shadow:0 0 18px rgba(139,92,255,.34)";
       b.addEventListener("click", () => { cfg.familia = f.k; build(); });
       fr.appendChild(b);
     });
@@ -123,7 +123,7 @@ UI.create = function () {
       b.className = "opt"; b.style.padding = "10px";
       const sel = cfg.sel && cfg.sel.includes(t.k);
       b.innerHTML = `<span class="oi">${t.icone}</span><span class="ot" style="font-size:12.5px">${t.nome}<small>${t.desc}</small></span>${sel ? '<span class="or ok">✓</span>' : ""}`;
-      if (sel) b.style.cssText += ";background:rgba(47,212,196,.2);border-color:#2fd4c4";
+      if (sel) b.style.cssText += ";background:rgba(47,224,200,.28);border-color:#2fe0c8;box-shadow:0 0 18px rgba(47,224,200,.3)";
       b.addEventListener("click", () => {
         cfg.sel = cfg.sel || [];
         if (cfg.sel.includes(t.k)) cfg.sel = cfg.sel.filter(x => x !== t.k);
@@ -281,18 +281,18 @@ UI.vidas = function () {
 UI.comoJogar = function () {
   const linhas = [
     ["⏩ Passar do tempo", "Cada clique em <b>Envelhecer</b> é um ano: salário cai, contas chegam, as pessoas mudam e eventos aparecem."],
-    ["📊 Quatro atributos", "Felicidade, Vigor, Mente e Visual (0 a 100). Eles decidem vagas, casamentos, riscos e quanto tempo você vive."],
+    ["📊 As quatro barras", "<b>💪 Saúde</b>, <b>😄 Felicidade</b>, <b>🧠 Inteligência</b> e <b>✨ Aparência</b> vão de 0 a 100. Elas decidem vagas, casamentos, riscos e quanto tempo você vive."],
     ["🎲 Riscos mostrados", "Botões com porcentagem são apostas calculadas com seus atributos. Sem porcentagem, a escolha é só escolha."],
     ["🧠 Escolas e carreiras", "Estude para subir as notas, passe no vestibular, faça técnico ou faculdade. Carreiras exigem escolaridade e atributos."],
     ["❤️ Relacionamentos", "Cada pessoa tem uma barra de proximidade. Quem não recebe atenção esfria, some ou vai embora."],
     ["🏠 Dinheiro", "Imóveis valorizam, veículos derretem. Empréstimo cobra todo ano e credor leva o que você tem."],
     ["🕶️ Consequências", "Crime, dívida, traição e honestidade voltam depois em eventos. O jogo lembra do que você fez."],
-    ["💀 Fim", "Sem doenças: quem cai é o Vigor, a idade e os riscos que você escolheu. No fim vem o resumo e as faixas."],
+    ["💀 Fim", "Sem doenças: quem cai é a Saúde, a idade e os riscos que você escolheu. No fim vem o resumo e as faixas."],
     ["💾 Salvamento", "Tudo fica no armazenamento do navegador. Você pode fechar e voltar depois."]
   ];
   const body = this.show("");
   body.innerHTML = `<div class="sec">📖 Como jogar</div>` + linhas.map(l => `<div class="card" style="padding:13px 15px">
-    <b style="font-size:14px">${l[0]}</b><div style="font-size:12.8px;color:#b9c0e8;line-height:1.5;margin-top:5px">${l[1]}</div></div>`).join("");
+    <b style="font-size:14px">${l[0]}</b><div style="font-size:12.8px;color:var(--ink-2);line-height:1.5;margin-top:5px">${l[1]}</div></div>`).join("");
   const v = this.mkBtn({ i: "↩️", t: "Voltar", on: () => S && S.phase === "alive" ? this.hideScreen() : this.title() });
   v.style.marginTop = "10px"; body.appendChild(v);
 };

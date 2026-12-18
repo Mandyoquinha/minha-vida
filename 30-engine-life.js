@@ -214,7 +214,7 @@ function marcoDoAno() {
     { t: "Comemorar com os amigos", i: "🥳", fx: () => { log("🥳 Você fez uma festa que os vizinhos lembram até hoje.", "love"); return S_(14, -4); } },
     { t: "Assumir responsabilidade no dia 1", i: "📋", fx: () => { log("📋 Você abriu uma conta, arrumou trabalho e cortou a festa.", "good"); return S_(-4, 0, 6); } }
   ] };
-  if (a === 40) return { id: "marco40", icone: "🎈", titulo: "Quarenta anos", texto: "Metade do caminho — ou dois terços, dependendo do quanto você cuidou do Vigor.", opts: [
+  if (a === 40) return { id: "marco40", icone: "🎈", titulo: "Quarenta anos", texto: "Metade do caminho — ou dois terços, dependendo do quanto você cuidou da Saúde.", opts: [
     { t: "Festa grande", i: "🎉", fx: () => { pay(Math.min(Math.max(S.money * 0.04, 1500), 60000)); log("🎉 Você reuniu todo mundo que importa. Faltou alguém que também importava.", "love"); return S_(16, -3); } },
     { t: "Revisar a vida em silêncio", i: "🌒", fx: () => { log("🌒 Você fez a contabilidade do que deu certo. Doeu e organizou.", "school"); return S_(-4, 0, 8); } }
   ] };

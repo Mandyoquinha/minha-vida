@@ -14,7 +14,7 @@ function matricular(curso, tipo, lista) {
 
 PANELS.fac = function () {
   const e = S.edu;
-  const itens = [{ hint: `Suas notas: <b>${Math.round(e.notas)}/100</b> · Mente: <b>${stat("smarts")}</b>. Pública é de graça mas a concorrência é brutal; particular cobra mensalidade.` }];
+  const itens = [{ hint: `Suas notas: <b>${Math.round(e.notas)}/100</b> · Inteligência: <b>${stat("smarts")}</b>. Pública é de graça mas a concorrência é brutal; particular cobra mensalidade.` }];
   for (const c of DATA.edu.cursos) {
     const exige = (c.smarts || 40) + (c.publicaBonus || 0);
     const pubOk = e.notas >= exige + 12 && S.stats.smarts >= exige + 5;

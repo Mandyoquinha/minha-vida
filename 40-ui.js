@@ -34,7 +34,7 @@ const UI = {
   renderStats() {
     const box = this.els.stats;
     box.innerHTML = STAT_KEYS.map(k => `
-      <div class="stat" data-k="${k}">
+      <div class="stat${S.stats[k] <= 25 ? " low" : ""}" data-k="${k}">
         <div class="lab">${STAT_META[k].icon} ${STAT_META[k].label}</div>
         <div class="val">${Math.round(S.stats[k])}</div>
         <div class="bar"><i style="width:${clamp(S.stats[k], 0, 100)}%"></i></div>
@@ -123,7 +123,35 @@ const UI = {
     const body = $("#sheetBody", ov);
     this.fillItems(body, def.itens);
     $$("[data-close]", ov).forEach(b => b.addEventListener("click", () => this.closeSheet()));
+    this.swipeClose($(".sheet", ov), $(".sheet-head", ov));
     this.renderTabs();
+  },
+  /* arrastar o topo do painel para baixo fecha (gesto de celular) */
+  swipeClose(sheet, head) {
+    if (!sheet || !head) return;
+    let y0 = null;
+    head.addEventListener("touchstart", e => {
+      y0 = e.touches[0].clientY;
+      sheet.style.transition = "none";
+    }, { passive: true });
+    head.addEventListener("touchmove", e => {
+      if (y0 === null) return;
+      const d = Math.max(0, e.touches[0].clientY - y0);
+      sheet.style.transform = "translateY(" + d + "px)";
+    }, { passive: true });
+    const end = () => {
+      if (y0 === null) return;
+      const d = parseFloat((sheet.style.transform.match(/[-\d.]+/) || [0])[0]) || 0;
+      y0 = null;
+      sheet.style.transition = "transform .2s ease,opacity .2s ease";
+      if (d > 90) {
+        sheet.style.opacity = "0";
+        sheet.style.transform = "translateY(100%)";
+        setTimeout(() => this.closeSheet(), 170);
+      } else sheet.style.transform = "";
+    };
+    head.addEventListener("touchend", end);
+    head.addEventListener("touchcancel", end);
   },
   fillItems(body, itens) {
     body.innerHTML = "";
