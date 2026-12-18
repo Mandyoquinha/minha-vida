@@ -19,6 +19,7 @@ UI.go = function (tab, ctx) { this.ctx = ctx; this.sheet(tab); };
 UI.menu = function () {
   const itens = [
     { i: "🏠", t: "Voltar para a vida", on: () => this.hideScreen() },
+    { i: "💾", t: "Salvar progresso", s: "Guarda a vida atual neste navegador", on: () => { persist(); this.toast("💾 Progresso salvo."); } },
     { i: "📊", t: "Prontuário da vida atual", on: () => { this.hideScreen(); this.sheet("pront"); } },
     { i: "🎗️", t: "Faixas conquistadas", s: `${(LEG.unlocked || []).length}/${(DATA.faixas || []).length}`, on: () => this.faixas() },
     { i: "⚰️", t: "Vidas anteriores", s: `${LEG.lives.length}`, on: () => this.vidas() },
@@ -56,8 +57,36 @@ UI.title = function () {
   });
   const f = document.createElement("div");
   f.className = "hint"; f.style.marginTop = "18px";
-  f.innerHTML = "Sem doenças, sem magia, sem segunda chance: só as escolhas e o tempo. Tudo é salvo no seu navegador.";
+  f.innerHTML = "Sem doenças, sem magia, sem segunda chance: só as escolhas e o tempo. Seu progresso é salvo automaticamente neste navegador (Android ou computador).";
   body.appendChild(f);
+};
+
+UI.createPicker = function (tipo, cfg, aplicar) {
+  const ov = this.els.overlay;
+  const familias = DATA.familias.slice().sort((a, b) => a.riqueza - b.riqueza);
+  const dados = tipo === "pais" ? DATA.paises : familias;
+  const selecionado = tipo === "pais" ? cfg.pais : cfg.familia;
+  const titulo = tipo === "pais" ? "🌍 Escolha o país" : "💰 Escolha a riqueza da família";
+  const fechar = () => { ov.classList.remove("on"); ov.innerHTML = ""; };
+
+  ov.classList.add("on");
+  ov.innerHTML = `<div class="picker"><div class="picker-sheet">
+      <div class="picker-head"><h3>${titulo}</h3><button class="iconbtn" id="pkClose">✕</button></div>
+      <div class="picker-list" id="pkList"></div>
+    </div></div>`;
+
+  const lista = $("#pkList", ov);
+  dados.forEach(item => {
+    const b = document.createElement("button");
+    b.className = "opt" + (item.k === selecionado ? " selected" : "");
+    const icone = tipo === "pais" ? item.bandeira : item.estrelas;
+    const desc = tipo === "pais" ? "Toque para nascer neste país" : item.desc;
+    b.innerHTML = `<span class="oi">${icone}</span><span class="ot">${item.nome}<small>${desc}</small></span>` +
+      (item.k === selecionado ? '<span class="or ok">✓</span>' : "");
+    b.addEventListener("click", () => { fechar(); aplicar(item.k); });
+    lista.appendChild(b);
+  });
+  $("#pkClose", ov).addEventListener("click", fechar);
 };
 
 UI.create = function () {
@@ -91,32 +120,31 @@ UI.create = function () {
         <div class="kv"><span>Descrição</span><b style="font-weight:500;font-size:12px;color:var(--ink-2);text-align:right;max-width:60%">${fam.desc}</b></div>
       </div>
       <div class="sec">País de nascimento</div>
-      <div style="display:flex;gap:7px;overflow-x:auto;padding-bottom:6px" id="paisRow"></div>
+      <button class="pickbtn" id="btnPais">
+        <span class="oi">${p.bandeira}</span>
+        <span class="ot">${p.nome}<small>Toque para abrir a lista de países</small></span>
+        <span class="oc">›</span>
+      </button>
       <div class="sec">Nível da família</div>
-      <div style="display:flex;gap:7px;overflow-x:auto;padding-bottom:6px" id="famRow"></div>
+      <button class="pickbtn" id="btnFam">
+        <span class="oi">${fam.estrelas}</span>
+        <span class="ot">${fam.nome}<small>Toque para abrir a lista de riqueza</small></span>
+        <span class="oc">›</span>
+      </button>
       <div class="sec">Traços de personalidade <small style="text-transform:none;letter-spacing:0;font-weight:500">(escolha até 2)</small></div>
       <div id="trRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
       <div class="btnrow mt20"><button class="btn" id="reroll">🎲 Sortear tudo</button>
         <button class="btn primary" style="flex:1" id="nascer">Nascer</button></div>`;
 
-    const pr = $("#paisRow", body);
-    DATA.paises.forEach(x => {
-      const b = document.createElement("button");
-      b.className = "opt"; b.style.cssText = "min-width:112px;flex:0 0 auto;padding:9px 11px";
-      b.innerHTML = `<span class="oi">${x.bandeira}</span><span class="ot" style="font-size:12px">${x.nome}</span>`;
-      if (x.k === cfg.pais) b.style.cssText += ";background:rgba(139,92,255,.38);border-color:#b08bff;box-shadow:0 0 18px rgba(139,92,255,.34)";
-      b.addEventListener("click", () => { cfg.pais = x.k; nomeSugerido = makeName(x, cfg.genero); build(); });
-      pr.appendChild(b);
-    });
-    const fr = $("#famRow", body);
-    DATA.familias.forEach(f => {
-      const b = document.createElement("button");
-      b.className = "opt"; b.style.cssText = "min-width:132px;flex:0 0 auto;padding:9px 11px";
-      b.innerHTML = `<span class="ot" style="font-size:12px">${f.nome}<small>${f.estrelas}</small></span>`;
-      if (f.k === cfg.familia) b.style.cssText += ";background:rgba(139,92,255,.38);border-color:#b08bff;box-shadow:0 0 18px rgba(139,92,255,.34)";
-      b.addEventListener("click", () => { cfg.familia = f.k; build(); });
-      fr.appendChild(b);
-    });
+    $("#btnPais", body).addEventListener("click", () => this.createPicker("pais", cfg, k => {
+      cfg.pais = k;
+      nomeSugerido = makeName(DATA.paises.find(x => x.k === k), cfg.genero);
+      build();
+    }));
+    $("#btnFam", body).addEventListener("click", () => this.createPicker("familia", cfg, k => {
+      cfg.familia = k;
+      build();
+    }));
     const tr = $("#trRow", body);
     tracos.forEach(t => {
       const b = document.createElement("button");
