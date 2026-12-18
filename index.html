@@ -249,10 +249,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .opt .ot small{display:block;font-size:11.3px;font-weight:500;color:var(--ink-3);margin-top:2px;line-height:1.35}
 .opt .or{font-size:11.5px;font-weight:800;color:var(--amber);white-space:nowrap;font-variant-numeric:tabular-nums}
 .opt .or.ok{color:var(--green)} .opt .or.no{color:var(--red)}
-.sec{margin:14px 2px 2px;font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--ink-3)}
+.sec{margin:14px 2px 2px;font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--ink-3);display:flex;align-items:center;gap:8px}
+.sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line-2),transparent)}
 .sec:first-child{margin-top:2px}
-.hint{font-size:11.5px;color:var(--ink-3);background:rgba(255,255,255,.04);border:1px dashed var(--line-2);border-radius:var(--r-sm);padding:8px 10px;line-height:1.4}
+.sec:empty::after{display:none}
+.hint{font-size:11.5px;color:var(--ink-2);background:linear-gradient(120deg,rgba(139,92,255,.10),rgba(255,255,255,.03));border:1px solid var(--line);border-left:3px solid rgba(176,139,255,.6);border-radius:var(--r-sm);padding:9px 11px;line-height:1.45}
 .empty{padding:26px 14px;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.5}
+button:focus-visible,.opt:focus-visible,.tab:focus-visible{outline:2px solid var(--violet-2);outline-offset:2px}
 
 /* ---------- evento ---------- */
 .event{
@@ -835,21 +838,28 @@ DATA.profPais = [
   { k: "professor", m: "professor", f: "professora" },
   { k: "medico", m: "médico", f: "médica" },
   { k: "enfermeiro", m: "enfermeiro", f: "enfermeira" },
-  { k: "motorista", m: "motorista", f: "motorista" },
+  { k: "motorista", m: "motorista", f: "motorista", de: 1905 },
   { k: "comerciante", m: "comerciante", f: "comerciante" },
-  { k: "programador", m: "programador", f: "programadora" },
+  { k: "programador", m: "programador", f: "programadora", de: 1960 },
   { k: "militar", m: "militar", f: "militar" },
   { k: "cozinheiro", m: "cozinheiro", f: "cozinheira" },
-  { k: "mecanico", m: "mecânico", f: "mecânica" },
+  { k: "mecanico", m: "mecânico", f: "mecânica", de: 1905 },
   { k: "advogado", m: "advogado", f: "advogada" },
   { k: "empresario", m: "empresário", f: "empresária" },
   { k: "artista", m: "artista", f: "artista" },
   { k: "policial", m: "policial", f: "policial" },
   { k: "veterinario", m: "veterinário", f: "veterinária" },
-  { k: "contador", m: "contador", f: "contadora" },
-  { k: "designer", m: "designer", f: "designer" },
-  { k: "eletricista", m: "eletricista", f: "eletricista" }
+  { k: "contador", m: "contadora", f: "contadora" },
+  { k: "designer", m: "designer", f: "designer", de: 1950 },
+  { k: "eletricista", m: "eletricista", f: "eletricista", de: 1900 },
+  { k: "telefonista", m: "telefonista", f: "telefonista", de: 1910, ate: 1995 },
+  { k: "datilografa", m: "datilógrafo", f: "datilógrafa", de: 1900, ate: 1995 },
+  { k: "radioperador", m: "radioperador", f: "radioperadora", de: 1925, ate: 1975 },
+  { k: "publicitario", m: "publicitário", f: "publicitária", de: 1945 }
 ];
+function profsDaEpoca(ano) {
+  return (DATA.profPais || []).filter(x => (!x.de || ano >= x.de) && (!x.ate || ano <= x.ate));
+}
 
 /* ---------- acontecimentos do mundo por ano ---------- */
 DATA.eventosMundo = [
@@ -1064,7 +1074,7 @@ DATA.carreiras = [
   { k: "juiz", nome: "Juiz(a)", icone: "👨‍⚖️", cat: "Direito", edu: 4, sal: [30000, 60000], req: { smarts: 82 }, niveis: ["Juiz substituto", "Juiz(a)", "Desembargador(a)", "Ministro(a) de tribunal"], w: 1, extra: "concurso" },
   { k: "prof-universitario", nome: "Professor(a) universitário(a)", icone: "🎓", cat: "Educação", edu: 4, sal: [9000, 32000], req: { smarts: 78 }, niveis: ["Professor assistente", "Professor titular", "Coordenador de curso", "Reitor(a)"], w: 2 },
   { k: "ceo", nome: "Executivo(a) de empresa", icone: "🏢", cat: "Negócios", edu: 4, sal: [40000, 400000], req: { smarts: 82 }, niveis: ["Gerente geral", "Diretor(a) executivo", "VP", "CEO"], w: 1 },
-  { k: "astronauta", nome: "Astronauta", icone: "🚀", cat: "Serviço público", edu: 4, sal: [25000, 90000], req: { smarts: 90, health: 90 }, niveis: ["Recruta da agência", "Especialista de missão", "Comandante", "Veterano orbital"], w: 1, risco: 0.08 },
+  { k: "astronauta", nome: "Astronauta", icone: "🚀", cat: "Serviço público", edu: 4, sal: [25000, 90000], req: { smarts: 90, health: 90 }, niveis: ["Recruta da agência", "Especialista de missão", "Comandante", "Veterano orbital"], w: 1, risco: 0.08, anoMin: 1960 },
 
   /* ---------------- Carreiras sem diploma (talento) ---------------- */
   { k: "atleta", nome: "Atleta profissional", icone: "⚽", cat: "Esporte", edu: 0, sal: [2500, 300000], req: { health: 80 }, niveis: ["Base do clube", "Profissional", "Titular", "Craque da seleção", "Lenda do esporte"], w: 2, talento: "health", risco: 0.03 },
@@ -1075,7 +1085,15 @@ DATA.carreiras = [
   { k: "escritor", nome: "Escritor(a)", icone: "✍️", cat: "Arte", edu: 0, sal: [1200, 90000], req: { smarts: 60 }, niveis: ["Contos na internet", "Livro independente", "Autor publicado", "Best-seller", "Imortal da academia"], w: 2, talento: "smarts" },
   { k: "chef", nome: "Chef de cozinha", icone: "👨‍🍳", cat: "Serviços", edu: 0, sal: [3000, 60000], req: { health: 45 }, niveis: ["Cozinheiro", "Sous chef", "Chef", "Restaurante próprio", "Estrela gastronômica"], w: 2, talento: "smarts" },
   { k: "empreendedor", nome: "Empreendedor(a)", icone: "🚀", cat: "Negócios", edu: 0, sal: [0, 250000], req: {}, niveis: ["Bico informal", "MEI", "Pequeno negócio", "Startup", "Império"], w: 2, talento: "smarts", variavel: true },
-  { k: "criminoso", nome: "Criminoso", icone: "🕶️", cat: "Crime", edu: 0, sal: [0, 120000], req: {}, niveis: ["Pequeno golpe", "Quadrilha", " Traficante médio", "Cabeça do esquema", "Chefão intocável"], w: 1, ilegal: true, risco: 0.12 }
+  { k: "criminoso", nome: "Criminoso", icone: "🕶️", cat: "Crime", edu: 0, sal: [0, 120000], req: {}, niveis: ["Pequeno golpe", "Quadrilha", " Traficante médio", "Cabeça do esquema", "Chefão intocável"], w: 1, ilegal: true, risco: 0.12 },
+
+  /* ---------------- Carreiras que só existiram em certas épocas ---------------- */
+  { k: "telefonista", nome: "Telefonista", icone: "☎️", cat: "Serviços", edu: 0, sal: [400, 6000], req: {}, niveis: ["Central de bairro", "Operadora sênior", "Supervisora de central"], w: 2, talento: "smarts", anoMin: 1910, anoMax: 1995 },
+  { k: "datilografa", nome: "Datilógrafa", icone: "⌨️", cat: "Serviços", edu: 0, sal: [350, 4500], req: {}, niveis: ["Escritório de bairro", "Secretária executiva", "Chefe de protocolo"], w: 2, talento: "smarts", anoMin: 1900, anoMax: 1995 },
+  { k: "radioperador", nome: "Radioperador(a)", icone: "📻", cat: "Serviços", edu: 0, sal: [600, 9000], req: {}, niveis: ["Operador de rádio", "Locutor oficial", "Programador da emissora", "Chefe de operação"], w: 2, anoMin: 1925, anoMax: 1975 },
+  { k: "dev-jogos", nome: "Desenvolvedor(a) de jogos", icone: "🎮", cat: "Tecnologia", edu: 2, sal: [2000, 120000], req: { smarts: 65 }, niveis: ["Modder", "Dev indie", "Estúdio médio", "Estúdio AAA", "Dono de estúdio"], w: 2, talento: "smarts", anoMin: 1975 },
+  { k: "gestor-redes", nome: "Gestor(a) de redes sociais", icone: "📣", cat: "Negócios", edu: 1, sal: [1200, 60000], req: {}, niveis: ["Estagiário de agência", "Analista", "Coordenador", "Diretor de contas"], w: 3, anoMin: 2005 },
+  { k: "streamer", nome: "Streamer", icone: "🎥", cat: "Arte", edu: 0, sal: [0, 200000], req: {}, niveis: ["Quarto com webcam", "Canal pequeno", "Parcerias", "Marca própria", "Lenda da internet"], w: 2, anoMin: 2015 }
 ];
 
 DATA.catsCarreira = ["Serviços", "Ofícios", "Comércio", "Campo", "Tecnologia", "Negócios", "Educação", "Engenharia", "Direito", "Mídia", "Criativo", "Arte", "Serviço público", "Transporte", "Crime"];
@@ -1136,7 +1154,7 @@ function newLife(opts) {
   const baseYear = anoEscolhido || 1990 + ri(0, 26);
   const cidadesDoPais = DATA.cidadesPorPais[p.k] || [];
   const cidade = (opts.cidade && cidadesDoPais.find(c => c.k === opts.cidade)) || (cidadesDoPais.length ? pick(cidadesDoPais) : null);
-  const profEscolhida = (opts.profPais && DATA.profPais.find(x => x.k === opts.profPais)) || null;
+  const profEscolhida = (opts.profPais && DATA.profPais.find(x => x.k === opts.profPais)) || pick(profsDaEpoca(baseYear));
   const roupaK = (opts.roupa && DATA.roupas.find(r => r.k === opts.roupa)) ? opts.roupa : pick(DATA.roupas).k;
   const cabeloK = (opts.cabelo && DATA.cabelos.find(c => c.k === opts.cabelo)) ? opts.cabelo : pick(DATA.cabelos).k;
 
@@ -1177,6 +1195,7 @@ function newLife(opts) {
     doencas: [], dsts: [], kills: 0, mafia: null, julgamento: null,
     poder: 0, titulo: null, job2: null, terapiaSessao: 0, generoId: "cis",
     credibilidade: 0,
+    influencia: 0,
     semente: seed
   };
   S.flags.profEscolinha = pick(p.f || p.m);
@@ -2594,7 +2613,7 @@ function aposentar() {
 
 function listagemEmpregos() {
   if (!S.vagas || S.vagasAno !== S.ano) {
-    const pool = DATA.carreiras.filter(c => !c.ilegal && !(c.anoMin && S.ano < c.anoMin) && c.edu <= S.edu.diploma + (S.edu.diploma >= 1 ? 0 : 0) && (!S.blacklist || !S.blacklist.includes(c.k)));
+    const pool = DATA.carreiras.filter(c => !c.ilegal && !(c.anoMin && S.ano < c.anoMin) && !(c.anoMax && S.ano > c.anoMax) && c.edu <= S.edu.diploma + (S.edu.diploma >= 1 ? 0 : 0) && (!S.blacklist || !S.blacklist.includes(c.k)));
     const bag = pool.map(c => ({ ...c, w: (c.w || 2) * (c.edu === 0 ? 1.3 : 1) }));
     S.vagas = [];
     while (S.vagas.length < 8 && bag.length) {
@@ -2611,6 +2630,7 @@ function nomeLicenca(k) { return LICENCAS[k] || k; }
 
 function matchCarreira(c) {
   if (c.anoMin && S.ano < c.anoMin) return 0;
+  if (c.anoMax && S.ano > c.anoMax) return 0;
   if (c.edu > S.edu.diploma) return 0;
   if (faltaLicenca(c)) return 0;
   let p = 34;
@@ -3458,6 +3478,85 @@ PANELS.pessoa = function () {
     return { titulo: esc(r.nome.split(" ")[0]), sub: "Inimigo · laço " + Math.round(r.rel) + "%", itens };
   }
 
+  /* --------- FILHO: ele pede, pergunta, briga e precisa de você --------- */
+  if (r.kind === "filho" && r.vivo && S.idade >= 18) {
+    const fi = r.idade;
+    itens.push({ sec: "🧒 Com " + pnome });
+    if (fi < 6) {
+      itens.push({ hint: `${pnome} tem ${fi} ano(s): fala muito, entende pouco e precisa de você para tudo — inclusive para o nada.` });
+      A("fil-brincar", "Brincar no chão", "Bloco, bolha e imaginação sem limite", "🧱", () => {
+        r.rel = clamp(r.rel + ri(6, 12), 0, 100); addStat("happy", ri(3, 7));
+        log(`🧱 Você brincou de ${pick(["faz-de-conta", "esconde-esconde", "dinossauro que come a casa"])} com ${pnome}. Ele(a) riu até a barriga doer — e mandou brincar de novo amanhã.`, "love");
+      });
+      A("fil-historia", "Ler uma história antes de dormir", "Voz baixa, cobertor até o queixo", "📖", () => {
+        r.rel = clamp(r.rel + ri(5, 10), 0, 100); addStat("smarts", ri(1, 3));
+        log(`📖 Você leu "${pick(["a tartaruga que queria ser pássaro", "o trem que perdeu a estação", "o monstro que tinha medo do escuro"])}" para ${pnome}. Ele(a) pediu "mais um" — e você leu mais três.`, "love");
+      });
+      A("fil-coloco", "Dar colo sem hora certa", "Cansaço vira abraço", "🤗", () => {
+        r.rel = clamp(r.rel + ri(4, 9), 0, 100);
+        log(`🤗 ${pnome} chorou sem motivo aparente e foi direto no seu colo. Depois de dez minutos, estava contando o dia inteiro em meia dúzia de palavras.`, "love");
+      });
+    } else if (fi < 12) {
+      itens.push({ hint: `${pnome} tem ${fi} ano(s): descobre o mundo e quer você dentro dele — na escola, no parque e em todo pedido.` });
+      A("fil-parque", "Levar ao parque", "Bicicleta, escorregador e suco", "🌳", () => {
+        r.rel = clamp(r.rel + ri(6, 12), 0, 100); addStat("happy", ri(4, 8));
+        log(`🌳 Vocês passaram a tarde no parque. ${pnome} não quis sair até o sol sumir — e jurou que voltaria "só mais uma vez" todo dia.`, "love");
+      });
+      A("fil-licao", "Fazer a lição junto", "Paciência é o material de ensino", "✏️", () => {
+        if (chance(0.7)) { r.rel = clamp(r.rel + ri(4, 9), 0, 100); addStat("smarts", ri(2, 4)); addStat("happy", 2); log(`✏️ Você sentou com ${pnome} para a lição. Demorou, você teve que repetir duas vezes — mas ele(a) entendeu. "Você é o melhor professor", disse.`, "good"); }
+        else { r.rel = clamp(r.rel - ri(2, 6), 0, 100); addStat("happy", -ri(3, 6)); log(`✏️ A lição virou briga: ${pnome} chorou, você levantou a voz. No fim todos estão cansados — e a matemática continua lá, esperando.`, "bad"); }
+      });
+      A("fil-mesada", "Dar mesada e ensinar a guardar", "Dinheiro pequeno, lição grande", "🪙", () => {
+        const v = Math.round(ri(20, 100) * S.custos);
+        if (!pay(v)) return UI.toast("Sem saldo para a mesada deste mês.");
+        r.rel = clamp(r.rel + ri(3, 7), 0, 100);
+        log(`🪙 Você deu ${money(v)} de mesada para ${pnome} e combinaram: gastar metade, guardar a outra. Ele(a) contou o dinheiro três vezes e não conseguiu dormir tranquilo de tanto querer comprar ${pick(["um figurinha", "um carrinho", "um chiclete gigante"])}.`, "good");
+      });
+      A("fil-cinema", "Levar ao cinema", "Pipoca divide — a fila não", "🎬", () => {
+        const v = Math.round(ri(60, 200) * S.custos);
+        if (!pay(v)) return UI.toast("O cinema custa " + money(v) + ".");
+        r.rel = clamp(r.rel + ri(7, 13), 0, 100); addStat("happy", ri(4, 8));
+        log(`🎬 Você levou ${pnome} ao cinema para ${pick(["um filme de robô", "uma animação de bichinho", "um herói de capa"])} por ${money(v)}. Ele(a) escolheu o trailer e jurou que o filme melhor era só o comercial.`, "love");
+      });
+    } else if (fi < 18) {
+      itens.push({ hint: `${pnome} tem ${fi} ano(s): opinião própria, música alta e uma necessidade enorme de ser levado(a) a sério — mesmo quando não é.` });
+      A("fil-conversa", "Conversar de igual", "Sem sermão, sem celular na mão", "💬", () => {
+        r.rel = clamp(r.rel + ri(5, 11), 0, 100); addStat("happy", ri(2, 6));
+        log(`💬 Você conversou com ${pnome} sobre ${pick(["a escola e as brigas", "música e o que ele(a) escuta", "amizade e quem traiu quem", "o futuro — ou o nada dele"])}. Ele(a) te ouviu de verdade — pela primeira vez em meses, talvez.`, "love");
+      });
+      A("fil-conselho", "Dar um conselho (sem exigir que sigam)", "A palavra fica, a escolha é dele(a)", "🧭", () => {
+        r.rel = clamp(r.rel + ri(4, 9), 0, 100);
+        log(`🧭 Você contou a ${pnome} ${pick(["uma história de quando você tinha a idade dele(a)", "o erro que você mais se arrepende", "como se tomar uma decisão difícil"])}. Ele(a) ficou quieto(a) — e depois disse "obrigado por não gritar".`, "good");
+      });
+      A("fil-rolê", "Levar para comer fora", "Você paga, ele(a) escolhe o lugar", "🍔", () => {
+        const v = Math.round(ri(80, 400) * S.custos);
+        if (!pay(v)) return UI.toast("O lanche custa " + money(v) + ".");
+        r.rel = clamp(r.rel + ri(6, 12), 0, 100); addStat("happy", ri(3, 7));
+        log(`🍔 Você levou ${pnome} para ${pick(["hambúrguer", "pizza", "açaí", "pastel da feira"])} (${money(v)}). Ele(a) filmou tudo, postou e disse que "foi legal, mas nem tanto" — na frente dos amigos. Em casa, agradeceu duas vezes.`, "love");
+      });
+      A("fil-liberdade", "Confiar: deixar ir à festa sem você", "Medo x confiança", "🎉", () => {
+        if (chance(clamp(0.55 + r.rel / 250, 0.2, 0.9))) {
+          r.rel = clamp(r.rel + ri(8, 14), 0, 100);
+          log(`🎉 ${pnome} pediu para ir à festa sem você. Você deixou — com regras e retorno combinado. Voltou cedo, e te contou tudo. Confiança dada é confiança que volta.`, "good");
+        } else {
+          r.rel = clamp(r.rel - ri(4, 10), 0, 100); addStat("happy", -ri(3, 7));
+          log(`🎉 Você deixou ${pnome} ir à festa... e passou a noite olhando o telefone. Deu tudo bem — mas a relação sentiu a sua cara de preocupado(a).`, "warn");
+        }
+      });
+    } else {
+      itens.push({ hint: `${pnome} tem ${fi} ano(s) e já é adulto(a): a relação agora é de gente com gente — com a vantagem de que filho(a) perdoa mais rápido do que qualquer um.` });
+      A("fil-adulto", "Almoço de família", "Sem cobrança, sem pressa", "🍲", () => {
+        r.rel = clamp(r.rel + ri(5, 10), 0, 100); addStat("happy", ri(2, 5));
+        log(`🍲 Você almou com ${pnome}. A conversa foi de adulto para adulto — e no fim, ele(a) te pediu um conselho de verdade. Você deu.`, "love");
+      });
+      A("fil-ajuda", "Oferecer uma ajuda", "Empréstimo, mudança ou só presença", "🤝", () => {
+        r.rel = clamp(r.rel + ri(4, 9), 0, 100);
+        log(`🤝 ${pnome} estava com ${pick(["a mudança difícil", "o dinheiro curto", "a dúvida grande"])} e você ofereceu o ombro. Ele(a) aceitou — e guardou isso para sempre.`, "good");
+      });
+    }
+    return { titulo: esc(pnome), sub: `${fi} ano(s) · laço ${Math.round(r.rel)}%`, itens };
+  }
+
   if (a <= 1) {
     /* Bebê: sem palavras, sem telefone — só olhares, balbucios e colo */
     if (familia) {
@@ -3738,6 +3837,7 @@ PANELS.more = function () {
   itens.push({ i: "🧳", t: "Imigrar para outro país", s: "Recomeça renda e abre outras oportunidades", r: S.money > 40000 ? money(40000) : "sem saldo", disabled: S.idade < 18 || S.money < 40000, on: () => UI.go("migrar") });
   itens.push({ i: "📺", t: "Vida de celebridade", s: S.fame > 20 ? `${fameLevel()} — convites, paparazzi e proposta indecente` : "Sua fama é baixa demais", disabled: S.fame < 20, on: () => UI.go("fama") });
   itens.push({ i: "🗳️", t: "Entrar para a política", s: "Exige fama e dinheiro", disabled: S.fame < 25 || S.money < 100000, r: "candidatar", on: () => UI.go("politica") });
+  itens.push({ i: "🚩", t: "Movimentos e revolução", s: `Influência ${S.influencia || 0}/100 · a base que muda (ou não) o país`, r: "abrir", on: () => UI.go("mov") });
   itens.push({ sec: "🏅 Progresso" });
   itens.push({ i: "🎗️", t: "Faixas conquistadas", s: `${(LEG.unlocked || []).length} de ${(DATA.faixas || []).length} nesta instalação`, r: "ver", on: () => UI.faixas() });
   itens.push({ i: "⚰️", t: "Vidas anteriores", s: `${LEG.lives.length} vida(s) registrada(s)`, r: "ver", on: () => UI.vidas() });
@@ -3964,6 +4064,13 @@ function contextoVida() {
   if (S.flags && S.flags.sequela) marcas.push(`carrega uma sequela de uma tentativa de suicídio no passado`);
   if (S.doencas && S.doencas.length) marcas.push(`doenças: ${S.doencas.map(d => { const i = (typeof doencaInfo === "function" ? doencaInfo(d.k) : null) || {}; return i.nome || d.k; }).join(", ")}`);
   const mems = (S.memoriasIA || []).map(m => `${m.idade} anos — ${m.t}: ${m.r}`).join(" | ");
+  const famInfo = DATA.familias.find(f => f.k === S.familia) || { nome: "família", riqueza: 0.4 };
+  const techs = Object.entries(DATA.tecnologia).map(([k, y]) => `${k}: ${S.ano >= y ? "já existe" : "só a partir de " + y}`).join(", ");
+  const regraDinheiro = famInfo.riqueza >= 1.2
+    ? "a família é RICA: nunca crie brigas por dinheiro do dia a dia — conflito financeiro só com herança, falência, golpe ou negócio grande"
+    : famInfo.riqueza >= 0.5
+      ? "família de classe média: dinheiro pode apertar em crises, mas não é miséria extrema nem conforto sem fim"
+      : "família POBRE: a falta de dinheiro é rotina e motivo real de tensão em casa";
   return `Personagem: ${S.nome}${S.titulo ? ", " + S.titulo.nome : ""}, ${S.idade} anos, vive em ${S.paisNome}${S.cidade ? " (" + S.cidade.nome + ")" : ""} (moeda local: ${moedaAtual().s}). Ano atual: ${S.ano}.`
     + ` Traços: ${tracos}. Sexualidade: ${({ hetero: "heterossexual", bi: "bissexual", homem: "homossexual", mulher: "sapphic" })[S.sexualidade] || "heterossexual"}. Gênero: ${({ cis: "cisgênero", trans: "transgênero", fluido: "gênero fluido", "nao-binario": "não-binário" })[S.generoId] || "cisgênero"}.`
     + ` Família: nível ${S.familia}${DATA.familias.find(f => f.k === S.familia) ? " (" + DATA.familias.find(f => f.k === S.familia).nome + ")" : ""}. Trabalho: ${S.job ? S.job.nome : "desempregado(a)"}${S.job2 ? ", segundo emprego: " + S.job2.nome : ""}.`
@@ -3975,7 +4082,8 @@ function contextoVida() {
     + ` Pessoas próximas: ${pessoasRel}.`
     + ` NPCs com memória própria: ${(S.pessoas || []).filter(p => p.vivo).slice(0, 6).map(p => `${p.nome.split(" ")[0]} (${p.tag || "conhecido"}, ${p.prof || "sem profissão"}, favor ${p.mem.favor}, rancor ${p.mem.rancor})`).join("; ") || "nenhuma ainda"}.`
     + (mems ? ` Memórias de momentos marcantes: ${mems}.` : "")
-    + ` Últimos registros da vida: ${ultimos || "início de vida"}.`;
+    + ` Últimos registros da vida: ${ultimos || "início de vida"}.`
+    + ` Época rígida: estamos em ${S.ano} — tecnologia/objeto existente nesta época: ${techs}. NUNCA mencione objeto, gadget, profissão, evento histórico ou referência cultural posterior a ${S.ano} (pais e personagem só têm profissões que existiam naquela época). ${regraDinheiro}.`;
 }
 
 function guardarMemoriaIA(titulo, texto) {
@@ -3996,6 +4104,7 @@ const DIRETRIZES_IA = [
   "Crie um momento engraçado, absurdo ou ternurento que alivie a tensão da vida.",
   "Crie a consequência de algo que já aconteceu nessa vida — uma escolha antiga voltando para cobrar.",
   "Crie um encontro com um desconhecido que muda o rumo da vida do personagem.",
+  "Crie um momento que só pode acontecer NAQUELA época e NAQUELA condição financeira da família — respeite a lista de tecnologias do contexto e nunca traga objeto ou profissão anacrônica.",
 ];
 let ultimaDiretrizIA = -1;
 function diretrizIA() {
@@ -4004,7 +4113,7 @@ function diretrizIA() {
   return DIRETRIZES_IA[i];
 }
 
-const SYS_NARRADOR = "Você é o narrador de um simulador de vida em português do Brasil, estilo BitLife — um narrador brilhante, criativo e com memória. Responda SOMENTE com um objeto JSON válido, sem markdown, sem crases, sem comentários. Formato exato: {\"icone\":\"um emoji\",\"titulo\":\"título curto\",\"texto\":\"o momento em 2 a 5 frases, em segunda pessoa\",\"opts\":[{\"t\":\"opção curta\",\"s\":\"descrição de uma linha\",\"stats\":{\"health\":0,\"happy\":0,\"smarts\":0,\"looks\":0},\"money\":0,\"log\":\"o que acontece depois da escolha, em 1 a 2 frases\"}]}. Regras: 2 a 4 opções; deltas de status entre -20 e +20; dinheiro é número na unidade base do país (pode ser negativo); o momento deve ser interessante, encaixar na vida descrita no contexto e ofereça escolhas reais com consequências visíveis; USE a memória — cite nomes de pessoas do contexto, retome fatos das memórias e dos registros recentes e faça o momento parecer continuação natural dessa vida específica; INOVE — invente situações originais, nunca genéricas, e nunca repita o mesmo tipo de momento duas vezes seguidas; temas pesados (drogas, bebida, depressão, ansiedade, identidade, sexualidade, crime) são permitidos se tratados com responsabilidade e realismo; NUNCA descreva métodos de suicídio ou automutilação — se o contexto indicar crise, ofereça opções de ajuda (ligar 188/CVV, ir ao hospital, falar com alguém de confiança) e a recovery; não mencione que é uma IA nem peça dados do jogador.";
+const SYS_NARRADOR = "Você é o narrador de um simulador de vida em português do Brasil, estilo BitLife — um narrador brilhante, criativo e com memória. Responda SOMENTE com um objeto JSON válido, sem markdown, sem crases, sem comentários. Formato exato: {\"icone\":\"um emoji\",\"titulo\":\"título curto\",\"texto\":\"o momento em 2 a 5 frases, em segunda pessoa\",\"opts\":[{\"t\":\"opção curta\",\"s\":\"descrição de uma linha\",\"stats\":{\"health\":0,\"happy\":0,\"smarts\":0,\"looks\":0},\"money\":0,\"log\":\"o que acontece depois da escolha, em 1 a 2 frases\"}]}. Regras: 2 a 4 opções; deltas de status entre -20 e +20; dinheiro é número na unidade base do país (pode ser negativo); o momento deve ser interessante, encaixar na vida descrita no contexto e ofereça escolhas reais com consequências visíveis; USE a memória — cite nomes de pessoas do contexto, retome fatos das memórias e dos registros recentes e faça o momento parecer continuação natural dessa vida específica; INOVE — invente situações originais, nunca genéricas, e nunca repita o mesmo tipo de momento duas vezes seguidas; temas pesados (drogas, bebida, depressão, ansiedade, identidade, sexualidade, crime) são permitidos se tratados com responsabilidade e realismo; NUNCA descreva métodos de suicídio ou automutilação — se o contexto indicar crise, ofereça opções de ajuda (ligar 188/CVV, ir ao hospital, falar com alguém de confiança) e a recovery; não mencione que é uma IA nem peça dados do jogador. Respeite a ÉPOCA do contexto com rigor: nenhum objeto, tecnologia, profissão, evento histórico ou referência cultural pode ser posterior ao ano atual (o contexto lista o que já existe); brigas por dinheiro em casa só quando a condição financeira do contexto permitir (família pobre, aperto de classe média, herança, falência ou endividamento) — família rica não discute troco.";
 
 async function pedirMomentoIA() {
   const c = aiCfg();
@@ -5303,6 +5412,59 @@ function eventosDinamicosDoAno() {
   const out = [];
   if (!S || S.phase !== "alive") return out;
 
+  /* 0. filhos pedem coisas — e você decide o que cabe no ano */
+  if (S.idade >= 20) {
+    const filhos = (S.rels || []).filter(x => x.vivo && x.kind === "filho" && x.idade >= 3 && x.idade <= 15);
+    if (filhos.length && chance(0.5)) {
+      const f = pick(filhos);
+      const p = f.nome.split(" ")[0];
+      const idadeF = f.idade;
+      const pedidos = idadeF < 7
+        ? [
+            { o: "um brinquedo que vi na vitrine", v: ri(60, 400) * S.custos },
+            { o: "dormir na casa do(amigo/a)", v: 0 },
+            { o: "ajudar com a lição de casa antes que ele(a) desista", v: 0 }
+          ]
+        : [
+            { o: "ir ao cinema com a turma", v: ri(40, 180) * S.custos },
+            { o: "um tênis que é o último modelo", v: ri(250, 1200) * S.custos },
+            { o: "festa de aniversário com a sala inteira", v: ri(300, 1500) * S.custos },
+            { o: "aula de música ou esporte", v: ri(150, 700) * S.custos }
+          ];
+      const ped = pick(pedidos);
+      out.push({
+        id: "dyn_filho_pede", icone: "🧒", titulo: `${p} pediu`,
+        texto: () => `${p}, ${idadeF} ano(s), chegou na cozinha com aquela cara de quem já decidiu: "<b>${ped.o}</b>." Você sabe que a resposta ensina tanto quanto o presente.`,
+        opts: [
+          {
+            t: ped.v > 0 ? "Conceder — o pedido vale" : "Conceder de coração", i: "💛",
+            fx: () => {
+              if (ped.v > 0) { if (!pay(ped.v)) return { stats: { happy: -3 }, text: `💛 Você queria concedir "${ped.o}", mas o mês apertou e teve que explicar que não dá. ${p} entendeu — e guardou a decepção no canto.`, k: "warn" }; }
+              f.rel = clamp(f.rel + ri(8, 15), 0, 100); addStat("happy", ri(3, 7));
+              return { stats: { happy: ri(2, 5) }, text: ped.v > 0 ? `💛 Você atendeu: "${ped.o}" por ${money(ped.v)}. ${p} comemorou alto — e te deu o abraço de agradecimento que só filho dá.` : `💛 Você atendeu: ${ped.o === "dormir na casa do(amigo/a)" ? `${p} dormiu na casa do amigo(a) e voltou contando mil histórias` : ped.o.includes("lição") ? `você sentou com ${p} até a lição fazer sentido — e ele(a) entendeu` : "a coisa combinada"}. A relação cresceu sem precisar de vitrine.`, k: "love" };
+            }
+          },
+          {
+            t: "Negociar: metade agora, promessa depois", i: "🤝", chance: () => clamp(0.5 + (hasTrait("gentil") ? 0.1 : 0) + f.rel / 300, 0.2, 0.9),
+            fx: () => {
+              if (ped.v > 0) pay(Math.round(ped.v / 2));
+              f.rel = clamp(f.rel + ri(3, 8), 0, 100);
+              return { stats: { happy: 2 }, text: `🤝 Você negociou com ${p}: "${ped.o}" agora, e a metade depois — combinado. Filho(a) pequeno(a) aprende acordo com acordo.`, k: "good" };
+            },
+            fail: () => {
+              f.rel = clamp(f.rel - ri(4, 9), 0, 100); addStat("happy", -ri(2, 5));
+              return { stats: {}, text: `🤝 A negociação virou choro: "<b>você nunca promete nada!</b>" — e ${p} bateu a porta. Você ficou com a promessa pela metade — e a relação também.`, k: "bad" };
+            }
+          },
+          { t: "Dizer não e explicar o porquê", i: "🚪", fx: () => {
+              f.rel = clamp(f.rel - ri(3, 7), 0, 100); addStat("happy", -ri(2, 4));
+              return { stats: {}, text: `🚪 Você disse não — e explicou, com calma, por que não dá agora. ${p} aceitou meio contra vontade. "Não" explicado também educa.`, k: "warn" };
+            } }
+        ]
+      });
+    }
+  }
+
   /* 1. guerra interna — traços em atrito */
   const pares = DATA.tracosEmAtrito(S.tracos || []);
   if (pares.length && chance(0.5)) {
@@ -5591,8 +5753,9 @@ UI.createPicker = function (tipo, cfg, aplicar) {
     const ev = (DATA.eventosMundo || []).find(x => x.a === y);
     anos.push({ k: y, nome: String(y), icone: y <= 1950 ? "📻" : y <= 1980 ? "📺" : y <= 2000 ? "💾" : "📱", desc: ev ? ev.t : "Um ano qualquer — a história escolhe" });
   }
-  const profs = [{ k: null, nome: "Sorteada", icone: "🎲", desc: "O destino distribui as profissões" }].concat(
-    (DATA.profPais || []).map(x => ({ k: x.k, nome: x.m.charAt(0).toUpperCase() + x.m.slice(1) + " / " + x.f, icone: "👨‍👩‍👧", desc: "Seus pais vão ter essa profissão" })));
+  const profs = [{ k: null, nome: "Sorteada", icone: "🎲", desc: "O destino distribui as profissões — sempre dentro da época do ano escolhido" }].concat(
+    (DATA.profPais || []).filter(x => !cfg.ano || ((!x.de || cfg.ano >= x.de) && (!x.ate || cfg.ano <= x.ate)))
+      .map(x => ({ k: x.k, nome: x.m.charAt(0).toUpperCase() + x.m.slice(1) + " / " + x.f, icone: "👨‍👩‍👧", desc: "Seus pais vão ter essa profissão" })));
   const listas = {
     pais: { dados: DATA.paises, titulo: "🌍 Escolha o país", sel: cfg.pais, ic: i => i.bandeira, desc: () => "Toque para nascer neste país" },
     cidade: { dados: [{ k: null, nome: "Sorteada", i: "🎲", desc: "Uma cidade famosa deste país" }].concat(cidades), titulo: "🏙️ Cidade natal", sel: cfg.cidade || null, ic: i => i.i || "🏙️", desc: i => i.desc || "" },
@@ -6085,7 +6248,7 @@ DATA.normas = {
 /* ---------------- tecnologia: o que existe em cada ano ----------------
    Fatos reais: web pública ~1991-1995, Friendster 2003, Orkut/Facebook 2004,
    YouTube 2005, Twitter 2006, iPhone 2007, Instagram 2010, TikTok 2016. */
-DATA.tecnologia = { internet: 1995, redeSocial: 2003, video: 2005, smartphone: 2007, tiktok: 2016 };
+DATA.tecnologia = { internet: 1995, redeSocial: 2003, video: 2005, smartphone: 2007, tiktok: 2016, telefone: 1925, radio: 1925, tv: 1950, computador: 1975, celular: 1985, videogame: 1975, streaming: 2000 };
 
 /* ---------------- casamento entre pessoas do mesmo sexo (ano real) ----------------
    null = nunca reconhecido no país. Fontes: Brasil CNJ 2013, Portugal 2010,
@@ -7368,6 +7531,7 @@ function eventosDeEpocaDoAno() {
   if (S.flags.gestante) out.push(evBebeNasceu());
   if (S.flags.ditadura && chance(0.55)) out.push(evDitadura());
   if (S.titulo && chance(0.1)) out.push(evEcoTitulo());
+  if (typeof revJanela === "function" && (S.influencia || 0) >= 55 && !S.flags.revolucaoFeita && !S.prisao && chance(0.4)) out.push(evRevolucao());
   return out;
 }
 
@@ -7654,6 +7818,162 @@ PANELS.julgamento = function () {
   if (S.prisao) itens.push({ hint: `🔒 Pena restante: <b>${S.prisao.restante}</b> ano(s).` });
   else itens.push({ hint: "✅ Pena cumprida — você está livre." });
   return { titulo: "⚖️ Julgamento", sub: `${j.anos} ano(s) · ${j.ano}`, itens };
+};
+
+/* ============ 64-revolucao.js ============ */
+/* ============================================================
+   13. Movimentos e revolução: influência se constrói,
+   e a revolução depende do país, do ano e da repressão.
+   ============================================================ */
+DATA.revPaises = {
+  br: { janela: [1930, 1964], estilo: "insurreição rural e urbana, ligas camponesas e greves", vitoria: "o novo governo terra adentro nas grandes propriedades e as fábricas sob comitê de operários", nota: "a era de Vargas e das ditaduras: o movimento vive enquanto é útil" },
+  mx: { janela: [1930, 1946], estilo: "reforma agrária e sindicatos rurais", vitoria: "a terra volta para os ejidos e o sindicato senta à mesa com o Estado", nota: "o pós-revolucionário ainda teme terra organizada" },
+  pt: { janela: [1974, 1976], estilo: "soldados e operários contra a ditadura", vitoria: "cravos no lugar de baionetas — e comitês de bairro decidindo tudo", nota: "a ditadura racha: o momento decide tudo" },
+  us: { janela: [1929, 1941], estilo: "sindicatos, greves de massa e a via eleitoral", vitoria: "leis do trabalho e sindicatos novos mudam o país sem um tiro", nota: "nos EUA a revolução usa macacão e urna" },
+  de: { janela: [1929, 1945], estilo: "confronto de ruas entre extremos e resistência clandestina", vitoria: "a resistência costura as ruas e o regime cai por dentro", nota: "o regime espiona tudo: organizar é sentença de morte" },
+  jp: { janela: [1945, 1960], estilo: "sindicatos de reconstrução e movimento estudantil", vitoria: "portos e fábricas param: o governo recua e assina", nota: "o país em ruínas dá voz a quem reconstrói" },
+  ng: { janela: [1957, 1975], estilo: "movimentos populares e sindicais do pós-colonial", vitoria: "a base popular elege sua própria agenda e o Estado aceita", nota: "a independência ainda não chegou para todos" },
+  kr: { janela: [1960, 1987], estilo: "levantes estudantis contra a ditadura", vitoria: "as ruas tomam a praça e o general aceita a derrota", nota: "cada praça custa sangue — e cada praça vence" }
+};
+function revJanela() {
+  const r = DATA.revPaises[S.pais];
+  return r && S.ano >= r.janela[0] && S.ano <= r.janela[1] ? r : null;
+}
+const MOV_ACOES = [
+  { k: "panfletos", nome: "Panfletos e boletins do bairro", icone: "📰", ganho: () => ri(4, 9), nota: "mimeógrafo, papel e cola: a ideia viaja de mão em mão." },
+  { k: "greve", nome: "Organizar greve na base", icone: "✊", ganho: () => ri(8, 14), risco: 0.18, nota: "parar a linha é falar alto — e o Estado escuta (ou prende)." },
+  { k: "tribuna", nome: "Tribuna pública", icone: "🎙️", fameMin: 10, ganho: () => ri(6, 11), nota: "sem fama ninguém te ouve; com fama, a praça vira assembleia." },
+  { k: "base", nome: "Contato com sindicatos e militares", icone: "🤝", infMin: 30, ganho: () => ri(5, 10), nota: "quem guarda os canos também ouve quem fala com o povo." }
+];
+function fazerMovimento(tipo) {
+  if (S.idade < 16) return UI.toast("Movimento pede idade mínima: 16 anos.");
+  if (ago("mov" + tipo + S.ano)) return UI.toast("Uma ação de movimento por tipo, por ano.");
+  spend("mov" + tipo + S.ano);
+  const a = MOV_ACOES.find(x => x.k === tipo);
+  if (!a) return;
+  if (a.fameMin && S.fame < a.fameMin) return UI.toast("Sem fama mínima, a praça não te chama.");
+  if (a.infMin && (S.influencia || 0) < a.infMin) return UI.toast("Base pequena demais para esse contato.");
+  const p = clamp(0.5 + (S.stats.smarts - 50) / 250 + (hasTrait("carisma") ? 0.1 : 0) + (S.influencia || 0) / 300, 0.15, 0.92);
+  if (chance(p)) {
+    S.influencia = clamp((S.influencia || 0) + a.ganho(), 0, 100);
+    S.fame = clamp(S.fame + ri(1, 3), 0, 100);
+    log(`🚩 ${a.icone} <b>${a.nome}</b> funcionou: sua base cresceu. ${a.nota}`, "fame");
+  } else {
+    S.influencia = clamp((S.influencia || 0) - ri(2, 5), 0, 100);
+    addStat("happy", -ri(2, 6));
+    log(`🚩 ${a.icone} <b>${a.nome}</b> flopou: ${pick(["a base ficou em casa", "alguém te entregou", "a ideia não pegou no bairro"])}. ${a.nota}`, "bad");
+    if (a.risco && chance(a.risco)) {
+      S.registro = true;
+      flag("presoPolitico", true);
+      log("🚨 A polícia fechou a reunião e te levou para depor. A ficha ganhou uma linha política.", "crime");
+    }
+  }
+  UI.renderAll(); persist();
+}
+
+function evRevolucao() {
+  const r = revJanela() || { estilo: "o momento do país", vitoria: "o país muda de eixo", nota: "" };
+  const rep = repressaoAtual();
+  const inf = S.influencia || 0;
+  const pArmada = clamp(0.25 + inf / 200 - (rep ? 0.25 : 0), 0.05, 0.8);
+  const pGreve = clamp(0.35 + inf / 250 - (rep ? 0.15 : 0), 0.1, 0.9);
+  const pEleicao = clamp(0.4 + S.fame / 200 + (S.stats.smarts - 50) / 300, 0.1, 0.9);
+  return {
+    id: "revolucao", icone: "🚩", titulo: "O país pede conta",
+    texto: `${S.ano}, ${S.paisNome}. ${r.estilo} — e a sua base de ${inf} pontos de influência está nas ruas. ${r.nota}${rep ? ` Cuidado: o país vive <b>${rep.nome}</b> (${rep.nota}).` : ""} Daqui a pouco, a história pergunta o que você faz.`,
+    opts: [
+      { t: "Insurreição armada", i: "🔫", s: "O caminho mais rápido e o mais caro", chance: pArmada,
+        drama: (ok) => ok ? "🔫 As ruas caíram no seu lado e o governo rachou em uma semana." : "🔫 O quartel dos seus aliados virou o quartel contra você.",
+        fx: () => {
+          S.flags.revolucaoFeita = true;
+          flag("revolucaoVitoriosa", true);
+          S.poder = clamp((S.poder || 0) + 40, 0, 100);
+          S.fame = clamp(S.fame + 25, 0, 100);
+          S.karma = clamp(S.karma - 10, 0, 100);
+          log(`🚩 <b>A revolução venceu.</b> ${r.vitoria}. Você entrou para a história — com o peso que isso tem.`, "fame");
+          return { stats: { happy: 10 } };
+        },
+        fail: () => {
+          S.flags.revolucaoFeita = true;
+          if (chance(0.4)) return { death: true, causa: "crime", deathText: "🔫 O tiroteio acabou antes do amanhecer. A revolução virou notícia de primeira página — e o seu nome, na lista de caídos." };
+          S.registro = true;
+          const anos = ri(3, 8);
+          S.prisao = { restante: anos, total: anos };
+          S.julgamento = { ano: S.ano, crime: "subversão", defesa: "tribunal de exceção", anos, texto: "Você foi julgado por conspiração contra a ordem. A pena veio pesada — a época pesa." };
+          addStat("happy", -20);
+          log(`🚩 A insurreição falhou: <b>${anos} anos de prisão</b> por subversão. ${rep ? rep.nota : ""}`, "crime");
+          return { stats: {} };
+        } },
+      { t: "Greve geral e paralisação", i: "✊", s: "Parar o país sem atirar", chance: pGreve,
+        drama: (ok) => ok ? "✊ Portos, fábricas e escolas pararam: o governo sentou à mesa." : "✊ A greve rachou no meio e o Estado respondeu com cassetete.",
+        fx: () => {
+          S.flags.revolucaoFeita = true;
+          flag("conquistasTrabalhistas", true);
+          S.fame = clamp(S.fame + 15, 0, 100);
+          S.poder = clamp((S.poder || 0) + 15, 0, 100);
+          S.karma = clamp(S.karma + 8, 0, 100);
+          log(`🚩 <b>A greve geral vitoriosa:</b> direitos novos, salários revisados e o seu nome em cada manchete. A revolução veio sem tiro.`, "good");
+          return { stats: { happy: 8 } };
+        },
+        fail: () => {
+          S.flags.revolucaoFeita = true;
+          S.registro = true;
+          S.prisao = { restante: ri(1, 3), total: ri(1, 3) };
+          log("🚩 A greve foi esmagada e você liderou a lista de presos políticos.", "crime");
+          return { stats: { happy: -14 } };
+        } },
+      { t: "Via eleitoral e assembleia", i: "🗳️", s: "Levar a revolução para a urna", chance: pEleicao,
+        drama: (ok) => ok ? "🗳️ A base virou votos: a assembleia elegeu o seu lado." : "🗳️ A urna foi fraudada e a base ficou na rua sem liderança.",
+        fx: () => {
+          S.flags.revolucaoFeita = true;
+          flag("liderEleito", true);
+          S.poder = clamp((S.poder || 0) + 25, 0, 100);
+          S.fame = clamp(S.fame + 20, 0, 100);
+          log(`🚩 <b>O movimento virou power:</b> cadeiras na assembleia e um programa para o país. A revolução entrou pela urna.`, "fame");
+          return { stats: { happy: 8 } };
+        },
+        fail: () => {
+          S.influencia = clamp((S.influencia || 0) - 20, 0, 100);
+          addStat("happy", -10);
+          log("🗳️ A via eleitoral falhou: a base se decepcionou e parte voltou para a rua — sem você.", "bad");
+          return { stats: {} };
+        } },
+      { t: "Recuar e cuidar da própria vida", i: "🏠", s: "Nem toda revolução é sua",
+        fx: () => {
+          S.flags.revolucaoFeita = true;
+          S.influencia = clamp((S.influencia || 0) - 30, 0, 100);
+          addStat("happy", 4);
+          log("🏠 Você saiu do movimento antes que o país pegasse fogo. A história seguiu sem você — e a sua vida, sem ela.", "warn");
+          return { stats: {} };
+        } }
+    ]
+  };
+}
+
+PANELS.mov = function () {
+  const itens = [];
+  const inf = S.influencia || 0;
+  const r = revJanela();
+  itens.push({ hint: `🚩 <b>Influência: ${inf}/100.</b> Movimento se constrói ano a ano: panfletos, greve, tribuna e contatos. Quando a base passa de 55 e o país está na janela certa, a revolução bate à sua porta — armada, grevista, eleitoral ou recuo. A janela muda por país e ano: ${Object.entries(DATA.revPaises).map(([k, v]) => `${k} ${v.janela[0]}–${v.janela[1]}`).join(" · ")}.` });
+  itens.push({ sec: "🛠️ Construir base" });
+  for (const a of MOV_ACOES) {
+    const bloqueio = S.idade < 16 ? "16+" : (a.fameMin && S.fame < a.fameMin) ? `fama ${a.fameMin}+` : (a.infMin && inf < a.infMin) ? `influência ${a.infMin}+` : null;
+    itens.push({
+      i: a.icone, t: a.nome, s: a.nota, r: bloqueio ? bloqueio : ago("mov" + a.k + S.ano) ? "feito este ano" : "1x/ano",
+      disabled: !!bloqueio || !!ago("mov" + a.k + S.ano),
+      on: () => fazerMovimento(a.k)
+    });
+  }
+  if (r) {
+    itens.push({ sec: "🔥 O momento do país" });
+    itens.push({ hint: `${S.paisNome} está na <b>janela de revolução</b> (${r.janela[0]}–${r.janela[1]}): ${r.estilo}. ${r.nota}${inf >= 55 ? " <b>Sua base está pronta — o momento pode chegar a qualquer ano.</b>" : " Falta base: influência 55+ para a revolução chegar até você."}` });
+  } else {
+    itens.push({ sec: "🔥 O momento do país" });
+    itens.push({ hint: `Fora da janela revolucionária de ${S.paisNome} em ${S.ano}. A influência continua valendo: ela abre tribuna, cargos e respeito — mas a revolução, só no ano certo.` });
+  }
+  itens.push({ sec: "📜 Consequências" });
+  itens.push({ hint: S.flags.revolucaoFeita ? "Sua revolução já aconteceu — a história não se repete na mesma vida." : "Sem revolução ainda: a sua pode ser armada, grevista, eleitoral — ou um recuo honrado. Cada caminho tem preço." });
+  return { titulo: "🚩 Movimentos", sub: `Influência ${inf}/100 · ${S.paisNome} ${S.ano}`, itens };
 };
 </script>
 </body>

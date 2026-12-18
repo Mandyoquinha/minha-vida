@@ -101,7 +101,7 @@ DATA.carreiras = [
   { k: "juiz", nome: "Juiz(a)", icone: "👨‍⚖️", cat: "Direito", edu: 4, sal: [30000, 60000], req: { smarts: 82 }, niveis: ["Juiz substituto", "Juiz(a)", "Desembargador(a)", "Ministro(a) de tribunal"], w: 1, extra: "concurso" },
   { k: "prof-universitario", nome: "Professor(a) universitário(a)", icone: "🎓", cat: "Educação", edu: 4, sal: [9000, 32000], req: { smarts: 78 }, niveis: ["Professor assistente", "Professor titular", "Coordenador de curso", "Reitor(a)"], w: 2 },
   { k: "ceo", nome: "Executivo(a) de empresa", icone: "🏢", cat: "Negócios", edu: 4, sal: [40000, 400000], req: { smarts: 82 }, niveis: ["Gerente geral", "Diretor(a) executivo", "VP", "CEO"], w: 1 },
-  { k: "astronauta", nome: "Astronauta", icone: "🚀", cat: "Serviço público", edu: 4, sal: [25000, 90000], req: { smarts: 90, health: 90 }, niveis: ["Recruta da agência", "Especialista de missão", "Comandante", "Veterano orbital"], w: 1, risco: 0.08 },
+  { k: "astronauta", nome: "Astronauta", icone: "🚀", cat: "Serviço público", edu: 4, sal: [25000, 90000], req: { smarts: 90, health: 90 }, niveis: ["Recruta da agência", "Especialista de missão", "Comandante", "Veterano orbital"], w: 1, risco: 0.08, anoMin: 1960 },
 
   /* ---------------- Carreiras sem diploma (talento) ---------------- */
   { k: "atleta", nome: "Atleta profissional", icone: "⚽", cat: "Esporte", edu: 0, sal: [2500, 300000], req: { health: 80 }, niveis: ["Base do clube", "Profissional", "Titular", "Craque da seleção", "Lenda do esporte"], w: 2, talento: "health", risco: 0.03 },
@@ -112,7 +112,15 @@ DATA.carreiras = [
   { k: "escritor", nome: "Escritor(a)", icone: "✍️", cat: "Arte", edu: 0, sal: [1200, 90000], req: { smarts: 60 }, niveis: ["Contos na internet", "Livro independente", "Autor publicado", "Best-seller", "Imortal da academia"], w: 2, talento: "smarts" },
   { k: "chef", nome: "Chef de cozinha", icone: "👨‍🍳", cat: "Serviços", edu: 0, sal: [3000, 60000], req: { health: 45 }, niveis: ["Cozinheiro", "Sous chef", "Chef", "Restaurante próprio", "Estrela gastronômica"], w: 2, talento: "smarts" },
   { k: "empreendedor", nome: "Empreendedor(a)", icone: "🚀", cat: "Negócios", edu: 0, sal: [0, 250000], req: {}, niveis: ["Bico informal", "MEI", "Pequeno negócio", "Startup", "Império"], w: 2, talento: "smarts", variavel: true },
-  { k: "criminoso", nome: "Criminoso", icone: "🕶️", cat: "Crime", edu: 0, sal: [0, 120000], req: {}, niveis: ["Pequeno golpe", "Quadrilha", " Traficante médio", "Cabeça do esquema", "Chefão intocável"], w: 1, ilegal: true, risco: 0.12 }
+  { k: "criminoso", nome: "Criminoso", icone: "🕶️", cat: "Crime", edu: 0, sal: [0, 120000], req: {}, niveis: ["Pequeno golpe", "Quadrilha", " Traficante médio", "Cabeça do esquema", "Chefão intocável"], w: 1, ilegal: true, risco: 0.12 },
+
+  /* ---------------- Carreiras que só existiram em certas épocas ---------------- */
+  { k: "telefonista", nome: "Telefonista", icone: "☎️", cat: "Serviços", edu: 0, sal: [400, 6000], req: {}, niveis: ["Central de bairro", "Operadora sênior", "Supervisora de central"], w: 2, talento: "smarts", anoMin: 1910, anoMax: 1995 },
+  { k: "datilografa", nome: "Datilógrafa", icone: "⌨️", cat: "Serviços", edu: 0, sal: [350, 4500], req: {}, niveis: ["Escritório de bairro", "Secretária executiva", "Chefe de protocolo"], w: 2, talento: "smarts", anoMin: 1900, anoMax: 1995 },
+  { k: "radioperador", nome: "Radioperador(a)", icone: "📻", cat: "Serviços", edu: 0, sal: [600, 9000], req: {}, niveis: ["Operador de rádio", "Locutor oficial", "Programador da emissora", "Chefe de operação"], w: 2, anoMin: 1925, anoMax: 1975 },
+  { k: "dev-jogos", nome: "Desenvolvedor(a) de jogos", icone: "🎮", cat: "Tecnologia", edu: 2, sal: [2000, 120000], req: { smarts: 65 }, niveis: ["Modder", "Dev indie", "Estúdio médio", "Estúdio AAA", "Dono de estúdio"], w: 2, talento: "smarts", anoMin: 1975 },
+  { k: "gestor-redes", nome: "Gestor(a) de redes sociais", icone: "📣", cat: "Negócios", edu: 1, sal: [1200, 60000], req: {}, niveis: ["Estagiário de agência", "Analista", "Coordenador", "Diretor de contas"], w: 3, anoMin: 2005 },
+  { k: "streamer", nome: "Streamer", icone: "🎥", cat: "Arte", edu: 0, sal: [0, 200000], req: {}, niveis: ["Quarto com webcam", "Canal pequeno", "Parcerias", "Marca própria", "Lenda da internet"], w: 2, anoMin: 2015 }
 ];
 
 DATA.catsCarreira = ["Serviços", "Ofícios", "Comércio", "Campo", "Tecnologia", "Negócios", "Educação", "Engenharia", "Direito", "Mídia", "Criativo", "Arte", "Serviço público", "Transporte", "Crime"];

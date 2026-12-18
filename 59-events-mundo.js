@@ -5,6 +5,59 @@ function eventosDinamicosDoAno() {
   const out = [];
   if (!S || S.phase !== "alive") return out;
 
+  /* 0. filhos pedem coisas — e você decide o que cabe no ano */
+  if (S.idade >= 20) {
+    const filhos = (S.rels || []).filter(x => x.vivo && x.kind === "filho" && x.idade >= 3 && x.idade <= 15);
+    if (filhos.length && chance(0.5)) {
+      const f = pick(filhos);
+      const p = f.nome.split(" ")[0];
+      const idadeF = f.idade;
+      const pedidos = idadeF < 7
+        ? [
+            { o: "um brinquedo que vi na vitrine", v: ri(60, 400) * S.custos },
+            { o: "dormir na casa do(amigo/a)", v: 0 },
+            { o: "ajudar com a lição de casa antes que ele(a) desista", v: 0 }
+          ]
+        : [
+            { o: "ir ao cinema com a turma", v: ri(40, 180) * S.custos },
+            { o: "um tênis que é o último modelo", v: ri(250, 1200) * S.custos },
+            { o: "festa de aniversário com a sala inteira", v: ri(300, 1500) * S.custos },
+            { o: "aula de música ou esporte", v: ri(150, 700) * S.custos }
+          ];
+      const ped = pick(pedidos);
+      out.push({
+        id: "dyn_filho_pede", icone: "🧒", titulo: `${p} pediu`,
+        texto: () => `${p}, ${idadeF} ano(s), chegou na cozinha com aquela cara de quem já decidiu: "<b>${ped.o}</b>." Você sabe que a resposta ensina tanto quanto o presente.`,
+        opts: [
+          {
+            t: ped.v > 0 ? "Conceder — o pedido vale" : "Conceder de coração", i: "💛",
+            fx: () => {
+              if (ped.v > 0) { if (!pay(ped.v)) return { stats: { happy: -3 }, text: `💛 Você queria concedir "${ped.o}", mas o mês apertou e teve que explicar que não dá. ${p} entendeu — e guardou a decepção no canto.`, k: "warn" }; }
+              f.rel = clamp(f.rel + ri(8, 15), 0, 100); addStat("happy", ri(3, 7));
+              return { stats: { happy: ri(2, 5) }, text: ped.v > 0 ? `💛 Você atendeu: "${ped.o}" por ${money(ped.v)}. ${p} comemorou alto — e te deu o abraço de agradecimento que só filho dá.` : `💛 Você atendeu: ${ped.o === "dormir na casa do(amigo/a)" ? `${p} dormiu na casa do amigo(a) e voltou contando mil histórias` : ped.o.includes("lição") ? `você sentou com ${p} até a lição fazer sentido — e ele(a) entendeu` : "a coisa combinada"}. A relação cresceu sem precisar de vitrine.`, k: "love" };
+            }
+          },
+          {
+            t: "Negociar: metade agora, promessa depois", i: "🤝", chance: () => clamp(0.5 + (hasTrait("gentil") ? 0.1 : 0) + f.rel / 300, 0.2, 0.9),
+            fx: () => {
+              if (ped.v > 0) pay(Math.round(ped.v / 2));
+              f.rel = clamp(f.rel + ri(3, 8), 0, 100);
+              return { stats: { happy: 2 }, text: `🤝 Você negociou com ${p}: "${ped.o}" agora, e a metade depois — combinado. Filho(a) pequeno(a) aprende acordo com acordo.`, k: "good" };
+            },
+            fail: () => {
+              f.rel = clamp(f.rel - ri(4, 9), 0, 100); addStat("happy", -ri(2, 5));
+              return { stats: {}, text: `🤝 A negociação virou choro: "<b>você nunca promete nada!</b>" — e ${p} bateu a porta. Você ficou com a promessa pela metade — e a relação também.`, k: "bad" };
+            }
+          },
+          { t: "Dizer não e explicar o porquê", i: "🚪", fx: () => {
+              f.rel = clamp(f.rel - ri(3, 7), 0, 100); addStat("happy", -ri(2, 4));
+              return { stats: {}, text: `🚪 Você disse não — e explicou, com calma, por que não dá agora. ${p} aceitou meio contra vontade. "Não" explicado também educa.`, k: "warn" };
+            } }
+        ]
+      });
+    }
+  }
+
   /* 1. guerra interna — traços em atrito */
   const pares = DATA.tracosEmAtrito(S.tracos || []);
   if (pares.length && chance(0.5)) {

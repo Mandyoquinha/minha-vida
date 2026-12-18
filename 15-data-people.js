@@ -198,21 +198,28 @@ DATA.profPais = [
   { k: "professor", m: "professor", f: "professora" },
   { k: "medico", m: "médico", f: "médica" },
   { k: "enfermeiro", m: "enfermeiro", f: "enfermeira" },
-  { k: "motorista", m: "motorista", f: "motorista" },
+  { k: "motorista", m: "motorista", f: "motorista", de: 1905 },
   { k: "comerciante", m: "comerciante", f: "comerciante" },
-  { k: "programador", m: "programador", f: "programadora" },
+  { k: "programador", m: "programador", f: "programadora", de: 1960 },
   { k: "militar", m: "militar", f: "militar" },
   { k: "cozinheiro", m: "cozinheiro", f: "cozinheira" },
-  { k: "mecanico", m: "mecânico", f: "mecânica" },
+  { k: "mecanico", m: "mecânico", f: "mecânica", de: 1905 },
   { k: "advogado", m: "advogado", f: "advogada" },
   { k: "empresario", m: "empresário", f: "empresária" },
   { k: "artista", m: "artista", f: "artista" },
   { k: "policial", m: "policial", f: "policial" },
   { k: "veterinario", m: "veterinário", f: "veterinária" },
-  { k: "contador", m: "contador", f: "contadora" },
-  { k: "designer", m: "designer", f: "designer" },
-  { k: "eletricista", m: "eletricista", f: "eletricista" }
+  { k: "contador", m: "contadora", f: "contadora" },
+  { k: "designer", m: "designer", f: "designer", de: 1950 },
+  { k: "eletricista", m: "eletricista", f: "eletricista", de: 1900 },
+  { k: "telefonista", m: "telefonista", f: "telefonista", de: 1910, ate: 1995 },
+  { k: "datilografa", m: "datilógrafo", f: "datilógrafa", de: 1900, ate: 1995 },
+  { k: "radioperador", m: "radioperador", f: "radioperadora", de: 1925, ate: 1975 },
+  { k: "publicitario", m: "publicitário", f: "publicitária", de: 1945 }
 ];
+function profsDaEpoca(ano) {
+  return (DATA.profPais || []).filter(x => (!x.de || ano >= x.de) && (!x.ate || ano <= x.ate));
+}
 
 /* ---------- acontecimentos do mundo por ano ---------- */
 DATA.eventosMundo = [

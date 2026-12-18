@@ -29,7 +29,7 @@ function newLife(opts) {
   const baseYear = anoEscolhido || 1990 + ri(0, 26);
   const cidadesDoPais = DATA.cidadesPorPais[p.k] || [];
   const cidade = (opts.cidade && cidadesDoPais.find(c => c.k === opts.cidade)) || (cidadesDoPais.length ? pick(cidadesDoPais) : null);
-  const profEscolhida = (opts.profPais && DATA.profPais.find(x => x.k === opts.profPais)) || null;
+  const profEscolhida = (opts.profPais && DATA.profPais.find(x => x.k === opts.profPais)) || pick(profsDaEpoca(baseYear));
   const roupaK = (opts.roupa && DATA.roupas.find(r => r.k === opts.roupa)) ? opts.roupa : pick(DATA.roupas).k;
   const cabeloK = (opts.cabelo && DATA.cabelos.find(c => c.k === opts.cabelo)) ? opts.cabelo : pick(DATA.cabelos).k;
 
@@ -70,6 +70,7 @@ function newLife(opts) {
     doencas: [], dsts: [], kills: 0, mafia: null, julgamento: null,
     poder: 0, titulo: null, job2: null, terapiaSessao: 0, generoId: "cis",
     credibilidade: 0,
+    influencia: 0,
     semente: seed
   };
   S.flags.profEscolinha = pick(p.f || p.m);

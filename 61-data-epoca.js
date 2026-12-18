@@ -34,7 +34,7 @@ DATA.normas = {
 /* ---------------- tecnologia: o que existe em cada ano ----------------
    Fatos reais: web pública ~1991-1995, Friendster 2003, Orkut/Facebook 2004,
    YouTube 2005, Twitter 2006, iPhone 2007, Instagram 2010, TikTok 2016. */
-DATA.tecnologia = { internet: 1995, redeSocial: 2003, video: 2005, smartphone: 2007, tiktok: 2016 };
+DATA.tecnologia = { internet: 1995, redeSocial: 2003, video: 2005, smartphone: 2007, tiktok: 2016, telefone: 1925, radio: 1925, tv: 1950, computador: 1975, celular: 1985, videogame: 1975, streaming: 2000 };
 
 /* ---------------- casamento entre pessoas do mesmo sexo (ano real) ----------------
    null = nunca reconhecido no país. Fontes: Brasil CNJ 2013, Portugal 2010,

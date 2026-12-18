@@ -1110,5 +1110,6 @@ function eventosDeEpocaDoAno() {
   if (S.flags.gestante) out.push(evBebeNasceu());
   if (S.flags.ditadura && chance(0.55)) out.push(evDitadura());
   if (S.titulo && chance(0.1)) out.push(evEcoTitulo());
+  if (typeof revJanela === "function" && (S.influencia || 0) >= 55 && !S.flags.revolucaoFeita && !S.prisao && chance(0.4)) out.push(evRevolucao());
   return out;
 }

@@ -82,8 +82,9 @@ UI.createPicker = function (tipo, cfg, aplicar) {
     const ev = (DATA.eventosMundo || []).find(x => x.a === y);
     anos.push({ k: y, nome: String(y), icone: y <= 1950 ? "📻" : y <= 1980 ? "📺" : y <= 2000 ? "💾" : "📱", desc: ev ? ev.t : "Um ano qualquer — a história escolhe" });
   }
-  const profs = [{ k: null, nome: "Sorteada", icone: "🎲", desc: "O destino distribui as profissões" }].concat(
-    (DATA.profPais || []).map(x => ({ k: x.k, nome: x.m.charAt(0).toUpperCase() + x.m.slice(1) + " / " + x.f, icone: "👨‍👩‍👧", desc: "Seus pais vão ter essa profissão" })));
+  const profs = [{ k: null, nome: "Sorteada", icone: "🎲", desc: "O destino distribui as profissões — sempre dentro da época do ano escolhido" }].concat(
+    (DATA.profPais || []).filter(x => !cfg.ano || ((!x.de || cfg.ano >= x.de) && (!x.ate || cfg.ano <= x.ate)))
+      .map(x => ({ k: x.k, nome: x.m.charAt(0).toUpperCase() + x.m.slice(1) + " / " + x.f, icone: "👨‍👩‍👧", desc: "Seus pais vão ter essa profissão" })));
   const listas = {
     pais: { dados: DATA.paises, titulo: "🌍 Escolha o país", sel: cfg.pais, ic: i => i.bandeira, desc: () => "Toque para nascer neste país" },
     cidade: { dados: [{ k: null, nome: "Sorteada", i: "🎲", desc: "Uma cidade famosa deste país" }].concat(cidades), titulo: "🏙️ Cidade natal", sel: cfg.cidade || null, ic: i => i.i || "🏙️", desc: i => i.desc || "" },

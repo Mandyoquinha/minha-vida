@@ -210,6 +210,85 @@ PANELS.pessoa = function () {
     return { titulo: esc(r.nome.split(" ")[0]), sub: "Inimigo · laço " + Math.round(r.rel) + "%", itens };
   }
 
+  /* --------- FILHO: ele pede, pergunta, briga e precisa de você --------- */
+  if (r.kind === "filho" && r.vivo && S.idade >= 18) {
+    const fi = r.idade;
+    itens.push({ sec: "🧒 Com " + pnome });
+    if (fi < 6) {
+      itens.push({ hint: `${pnome} tem ${fi} ano(s): fala muito, entende pouco e precisa de você para tudo — inclusive para o nada.` });
+      A("fil-brincar", "Brincar no chão", "Bloco, bolha e imaginação sem limite", "🧱", () => {
+        r.rel = clamp(r.rel + ri(6, 12), 0, 100); addStat("happy", ri(3, 7));
+        log(`🧱 Você brincou de ${pick(["faz-de-conta", "esconde-esconde", "dinossauro que come a casa"])} com ${pnome}. Ele(a) riu até a barriga doer — e mandou brincar de novo amanhã.`, "love");
+      });
+      A("fil-historia", "Ler uma história antes de dormir", "Voz baixa, cobertor até o queixo", "📖", () => {
+        r.rel = clamp(r.rel + ri(5, 10), 0, 100); addStat("smarts", ri(1, 3));
+        log(`📖 Você leu "${pick(["a tartaruga que queria ser pássaro", "o trem que perdeu a estação", "o monstro que tinha medo do escuro"])}" para ${pnome}. Ele(a) pediu "mais um" — e você leu mais três.`, "love");
+      });
+      A("fil-coloco", "Dar colo sem hora certa", "Cansaço vira abraço", "🤗", () => {
+        r.rel = clamp(r.rel + ri(4, 9), 0, 100);
+        log(`🤗 ${pnome} chorou sem motivo aparente e foi direto no seu colo. Depois de dez minutos, estava contando o dia inteiro em meia dúzia de palavras.`, "love");
+      });
+    } else if (fi < 12) {
+      itens.push({ hint: `${pnome} tem ${fi} ano(s): descobre o mundo e quer você dentro dele — na escola, no parque e em todo pedido.` });
+      A("fil-parque", "Levar ao parque", "Bicicleta, escorregador e suco", "🌳", () => {
+        r.rel = clamp(r.rel + ri(6, 12), 0, 100); addStat("happy", ri(4, 8));
+        log(`🌳 Vocês passaram a tarde no parque. ${pnome} não quis sair até o sol sumir — e jurou que voltaria "só mais uma vez" todo dia.`, "love");
+      });
+      A("fil-licao", "Fazer a lição junto", "Paciência é o material de ensino", "✏️", () => {
+        if (chance(0.7)) { r.rel = clamp(r.rel + ri(4, 9), 0, 100); addStat("smarts", ri(2, 4)); addStat("happy", 2); log(`✏️ Você sentou com ${pnome} para a lição. Demorou, você teve que repetir duas vezes — mas ele(a) entendeu. "Você é o melhor professor", disse.`, "good"); }
+        else { r.rel = clamp(r.rel - ri(2, 6), 0, 100); addStat("happy", -ri(3, 6)); log(`✏️ A lição virou briga: ${pnome} chorou, você levantou a voz. No fim todos estão cansados — e a matemática continua lá, esperando.`, "bad"); }
+      });
+      A("fil-mesada", "Dar mesada e ensinar a guardar", "Dinheiro pequeno, lição grande", "🪙", () => {
+        const v = Math.round(ri(20, 100) * S.custos);
+        if (!pay(v)) return UI.toast("Sem saldo para a mesada deste mês.");
+        r.rel = clamp(r.rel + ri(3, 7), 0, 100);
+        log(`🪙 Você deu ${money(v)} de mesada para ${pnome} e combinaram: gastar metade, guardar a outra. Ele(a) contou o dinheiro três vezes e não conseguiu dormir tranquilo de tanto querer comprar ${pick(["um figurinha", "um carrinho", "um chiclete gigante"])}.`, "good");
+      });
+      A("fil-cinema", "Levar ao cinema", "Pipoca divide — a fila não", "🎬", () => {
+        const v = Math.round(ri(60, 200) * S.custos);
+        if (!pay(v)) return UI.toast("O cinema custa " + money(v) + ".");
+        r.rel = clamp(r.rel + ri(7, 13), 0, 100); addStat("happy", ri(4, 8));
+        log(`🎬 Você levou ${pnome} ao cinema para ${pick(["um filme de robô", "uma animação de bichinho", "um herói de capa"])} por ${money(v)}. Ele(a) escolheu o trailer e jurou que o filme melhor era só o comercial.`, "love");
+      });
+    } else if (fi < 18) {
+      itens.push({ hint: `${pnome} tem ${fi} ano(s): opinião própria, música alta e uma necessidade enorme de ser levado(a) a sério — mesmo quando não é.` });
+      A("fil-conversa", "Conversar de igual", "Sem sermão, sem celular na mão", "💬", () => {
+        r.rel = clamp(r.rel + ri(5, 11), 0, 100); addStat("happy", ri(2, 6));
+        log(`💬 Você conversou com ${pnome} sobre ${pick(["a escola e as brigas", "música e o que ele(a) escuta", "amizade e quem traiu quem", "o futuro — ou o nada dele"])}. Ele(a) te ouviu de verdade — pela primeira vez em meses, talvez.`, "love");
+      });
+      A("fil-conselho", "Dar um conselho (sem exigir que sigam)", "A palavra fica, a escolha é dele(a)", "🧭", () => {
+        r.rel = clamp(r.rel + ri(4, 9), 0, 100);
+        log(`🧭 Você contou a ${pnome} ${pick(["uma história de quando você tinha a idade dele(a)", "o erro que você mais se arrepende", "como se tomar uma decisão difícil"])}. Ele(a) ficou quieto(a) — e depois disse "obrigado por não gritar".`, "good");
+      });
+      A("fil-rolê", "Levar para comer fora", "Você paga, ele(a) escolhe o lugar", "🍔", () => {
+        const v = Math.round(ri(80, 400) * S.custos);
+        if (!pay(v)) return UI.toast("O lanche custa " + money(v) + ".");
+        r.rel = clamp(r.rel + ri(6, 12), 0, 100); addStat("happy", ri(3, 7));
+        log(`🍔 Você levou ${pnome} para ${pick(["hambúrguer", "pizza", "açaí", "pastel da feira"])} (${money(v)}). Ele(a) filmou tudo, postou e disse que "foi legal, mas nem tanto" — na frente dos amigos. Em casa, agradeceu duas vezes.`, "love");
+      });
+      A("fil-liberdade", "Confiar: deixar ir à festa sem você", "Medo x confiança", "🎉", () => {
+        if (chance(clamp(0.55 + r.rel / 250, 0.2, 0.9))) {
+          r.rel = clamp(r.rel + ri(8, 14), 0, 100);
+          log(`🎉 ${pnome} pediu para ir à festa sem você. Você deixou — com regras e retorno combinado. Voltou cedo, e te contou tudo. Confiança dada é confiança que volta.`, "good");
+        } else {
+          r.rel = clamp(r.rel - ri(4, 10), 0, 100); addStat("happy", -ri(3, 7));
+          log(`🎉 Você deixou ${pnome} ir à festa... e passou a noite olhando o telefone. Deu tudo bem — mas a relação sentiu a sua cara de preocupado(a).`, "warn");
+        }
+      });
+    } else {
+      itens.push({ hint: `${pnome} tem ${fi} ano(s) e já é adulto(a): a relação agora é de gente com gente — com a vantagem de que filho(a) perdoa mais rápido do que qualquer um.` });
+      A("fil-adulto", "Almoço de família", "Sem cobrança, sem pressa", "🍲", () => {
+        r.rel = clamp(r.rel + ri(5, 10), 0, 100); addStat("happy", ri(2, 5));
+        log(`🍲 Você almou com ${pnome}. A conversa foi de adulto para adulto — e no fim, ele(a) te pediu um conselho de verdade. Você deu.`, "love");
+      });
+      A("fil-ajuda", "Oferecer uma ajuda", "Empréstimo, mudança ou só presença", "🤝", () => {
+        r.rel = clamp(r.rel + ri(4, 9), 0, 100);
+        log(`🤝 ${pnome} estava com ${pick(["a mudança difícil", "o dinheiro curto", "a dúvida grande"])} e você ofereceu o ombro. Ele(a) aceitou — e guardou isso para sempre.`, "good");
+      });
+    }
+    return { titulo: esc(pnome), sub: `${fi} ano(s) · laço ${Math.round(r.rel)}%`, itens };
+  }
+
   if (a <= 1) {
     /* Bebê: sem palavras, sem telefone — só olhares, balbucios e colo */
     if (familia) {
@@ -490,6 +569,7 @@ PANELS.more = function () {
   itens.push({ i: "🧳", t: "Imigrar para outro país", s: "Recomeça renda e abre outras oportunidades", r: S.money > 40000 ? money(40000) : "sem saldo", disabled: S.idade < 18 || S.money < 40000, on: () => UI.go("migrar") });
   itens.push({ i: "📺", t: "Vida de celebridade", s: S.fame > 20 ? `${fameLevel()} — convites, paparazzi e proposta indecente` : "Sua fama é baixa demais", disabled: S.fame < 20, on: () => UI.go("fama") });
   itens.push({ i: "🗳️", t: "Entrar para a política", s: "Exige fama e dinheiro", disabled: S.fame < 25 || S.money < 100000, r: "candidatar", on: () => UI.go("politica") });
+  itens.push({ i: "🚩", t: "Movimentos e revolução", s: `Influência ${S.influencia || 0}/100 · a base que muda (ou não) o país`, r: "abrir", on: () => UI.go("mov") });
   itens.push({ sec: "🏅 Progresso" });
   itens.push({ i: "🎗️", t: "Faixas conquistadas", s: `${(LEG.unlocked || []).length} de ${(DATA.faixas || []).length} nesta instalação`, r: "ver", on: () => UI.faixas() });
   itens.push({ i: "⚰️", t: "Vidas anteriores", s: `${LEG.lives.length} vida(s) registrada(s)`, r: "ver", on: () => UI.vidas() });
@@ -716,6 +796,13 @@ function contextoVida() {
   if (S.flags && S.flags.sequela) marcas.push(`carrega uma sequela de uma tentativa de suicídio no passado`);
   if (S.doencas && S.doencas.length) marcas.push(`doenças: ${S.doencas.map(d => { const i = (typeof doencaInfo === "function" ? doencaInfo(d.k) : null) || {}; return i.nome || d.k; }).join(", ")}`);
   const mems = (S.memoriasIA || []).map(m => `${m.idade} anos — ${m.t}: ${m.r}`).join(" | ");
+  const famInfo = DATA.familias.find(f => f.k === S.familia) || { nome: "família", riqueza: 0.4 };
+  const techs = Object.entries(DATA.tecnologia).map(([k, y]) => `${k}: ${S.ano >= y ? "já existe" : "só a partir de " + y}`).join(", ");
+  const regraDinheiro = famInfo.riqueza >= 1.2
+    ? "a família é RICA: nunca crie brigas por dinheiro do dia a dia — conflito financeiro só com herança, falência, golpe ou negócio grande"
+    : famInfo.riqueza >= 0.5
+      ? "família de classe média: dinheiro pode apertar em crises, mas não é miséria extrema nem conforto sem fim"
+      : "família POBRE: a falta de dinheiro é rotina e motivo real de tensão em casa";
   return `Personagem: ${S.nome}${S.titulo ? ", " + S.titulo.nome : ""}, ${S.idade} anos, vive em ${S.paisNome}${S.cidade ? " (" + S.cidade.nome + ")" : ""} (moeda local: ${moedaAtual().s}). Ano atual: ${S.ano}.`
     + ` Traços: ${tracos}. Sexualidade: ${({ hetero: "heterossexual", bi: "bissexual", homem: "homossexual", mulher: "sapphic" })[S.sexualidade] || "heterossexual"}. Gênero: ${({ cis: "cisgênero", trans: "transgênero", fluido: "gênero fluido", "nao-binario": "não-binário" })[S.generoId] || "cisgênero"}.`
     + ` Família: nível ${S.familia}${DATA.familias.find(f => f.k === S.familia) ? " (" + DATA.familias.find(f => f.k === S.familia).nome + ")" : ""}. Trabalho: ${S.job ? S.job.nome : "desempregado(a)"}${S.job2 ? ", segundo emprego: " + S.job2.nome : ""}.`
@@ -727,7 +814,8 @@ function contextoVida() {
     + ` Pessoas próximas: ${pessoasRel}.`
     + ` NPCs com memória própria: ${(S.pessoas || []).filter(p => p.vivo).slice(0, 6).map(p => `${p.nome.split(" ")[0]} (${p.tag || "conhecido"}, ${p.prof || "sem profissão"}, favor ${p.mem.favor}, rancor ${p.mem.rancor})`).join("; ") || "nenhuma ainda"}.`
     + (mems ? ` Memórias de momentos marcantes: ${mems}.` : "")
-    + ` Últimos registros da vida: ${ultimos || "início de vida"}.`;
+    + ` Últimos registros da vida: ${ultimos || "início de vida"}.`
+    + ` Época rígida: estamos em ${S.ano} — tecnologia/objeto existente nesta época: ${techs}. NUNCA mencione objeto, gadget, profissão, evento histórico ou referência cultural posterior a ${S.ano} (pais e personagem só têm profissões que existiam naquela época). ${regraDinheiro}.`;
 }
 
 function guardarMemoriaIA(titulo, texto) {
@@ -748,6 +836,7 @@ const DIRETRIZES_IA = [
   "Crie um momento engraçado, absurdo ou ternurento que alivie a tensão da vida.",
   "Crie a consequência de algo que já aconteceu nessa vida — uma escolha antiga voltando para cobrar.",
   "Crie um encontro com um desconhecido que muda o rumo da vida do personagem.",
+  "Crie um momento que só pode acontecer NAQUELA época e NAQUELA condição financeira da família — respeite a lista de tecnologias do contexto e nunca traga objeto ou profissão anacrônica.",
 ];
 let ultimaDiretrizIA = -1;
 function diretrizIA() {
@@ -756,7 +845,7 @@ function diretrizIA() {
   return DIRETRIZES_IA[i];
 }
 
-const SYS_NARRADOR = "Você é o narrador de um simulador de vida em português do Brasil, estilo BitLife — um narrador brilhante, criativo e com memória. Responda SOMENTE com um objeto JSON válido, sem markdown, sem crases, sem comentários. Formato exato: {\"icone\":\"um emoji\",\"titulo\":\"título curto\",\"texto\":\"o momento em 2 a 5 frases, em segunda pessoa\",\"opts\":[{\"t\":\"opção curta\",\"s\":\"descrição de uma linha\",\"stats\":{\"health\":0,\"happy\":0,\"smarts\":0,\"looks\":0},\"money\":0,\"log\":\"o que acontece depois da escolha, em 1 a 2 frases\"}]}. Regras: 2 a 4 opções; deltas de status entre -20 e +20; dinheiro é número na unidade base do país (pode ser negativo); o momento deve ser interessante, encaixar na vida descrita no contexto e ofereça escolhas reais com consequências visíveis; USE a memória — cite nomes de pessoas do contexto, retome fatos das memórias e dos registros recentes e faça o momento parecer continuação natural dessa vida específica; INOVE — invente situações originais, nunca genéricas, e nunca repita o mesmo tipo de momento duas vezes seguidas; temas pesados (drogas, bebida, depressão, ansiedade, identidade, sexualidade, crime) são permitidos se tratados com responsabilidade e realismo; NUNCA descreva métodos de suicídio ou automutilação — se o contexto indicar crise, ofereça opções de ajuda (ligar 188/CVV, ir ao hospital, falar com alguém de confiança) e a recovery; não mencione que é uma IA nem peça dados do jogador.";
+const SYS_NARRADOR = "Você é o narrador de um simulador de vida em português do Brasil, estilo BitLife — um narrador brilhante, criativo e com memória. Responda SOMENTE com um objeto JSON válido, sem markdown, sem crases, sem comentários. Formato exato: {\"icone\":\"um emoji\",\"titulo\":\"título curto\",\"texto\":\"o momento em 2 a 5 frases, em segunda pessoa\",\"opts\":[{\"t\":\"opção curta\",\"s\":\"descrição de uma linha\",\"stats\":{\"health\":0,\"happy\":0,\"smarts\":0,\"looks\":0},\"money\":0,\"log\":\"o que acontece depois da escolha, em 1 a 2 frases\"}]}. Regras: 2 a 4 opções; deltas de status entre -20 e +20; dinheiro é número na unidade base do país (pode ser negativo); o momento deve ser interessante, encaixar na vida descrita no contexto e ofereça escolhas reais com consequências visíveis; USE a memória — cite nomes de pessoas do contexto, retome fatos das memórias e dos registros recentes e faça o momento parecer continuação natural dessa vida específica; INOVE — invente situações originais, nunca genéricas, e nunca repita o mesmo tipo de momento duas vezes seguidas; temas pesados (drogas, bebida, depressão, ansiedade, identidade, sexualidade, crime) são permitidos se tratados com responsabilidade e realismo; NUNCA descreva métodos de suicídio ou automutilação — se o contexto indicar crise, ofereça opções de ajuda (ligar 188/CVV, ir ao hospital, falar com alguém de confiança) e a recovery; não mencione que é uma IA nem peça dados do jogador. Respeite a ÉPOCA do contexto com rigor: nenhum objeto, tecnologia, profissão, evento histórico ou referência cultural pode ser posterior ao ano atual (o contexto lista o que já existe); brigas por dinheiro em casa só quando a condição financeira do contexto permitir (família pobre, aperto de classe média, herança, falência ou endividamento) — família rica não discute troco.";
 
 async function pedirMomentoIA() {
   const c = aiCfg();
