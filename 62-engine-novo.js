@@ -37,13 +37,6 @@ function casamentoIgualPossivel(par) {
 
 /* ---------------- vícios: entrada, progressão anual e reabilitação ---------------- */
 function vicioAtivo() { return !!(S.flags.vicioDrogas || S.flags.alcoolatra || S.flags.vicioJogo); }
-function viciosLista() {
-  const v = [];
-  if (S.flags.vicioDrogas) v.push({ k: "drogas", nome: "Dependência de drogas", icone: "💊" });
-  if (S.flags.alcoolatra) v.push({ k: "alcool", nome: "Dependência de álcool", icone: "🍺" });
-  if (S.flags.vicioJogo) v.push({ k: "jogo", nome: "Dependência de jogo", icone: "🎰" });
-  return v;
-}
 /* progressão anual: curiosidade, bebeSocial e escapismo viram dependência */
 function vicioTick() {
   const f = S.flags;
@@ -61,7 +54,10 @@ function vicioTick() {
     if (S.money > v) { addMoney(-v); log(`🎰 A banca levou mais uma rodada: ${money(v)} a menos. Você jurou que era a última.`, "bad"); }
     else { addStat("happy", -7); log("🎰 Você foi até o limite do crédito e voltou a pé. O jogo não espera ninguém.", "bad"); }
   }
-  if (f.alcoolatra || f.vicioDrogas) addStat("health", -ri(1, 3), true);
+  if (f.alcoolatra || f.vicioDrogas) {
+    const reducao = (S.vicio && S.vicio.danon) ? Math.max(0.5, 1 - S.vicio.danon.length * 0.08) : 1;
+    addStat("health", -Math.max(1, Math.round(ri(1, 3) * reducao)), true);
+  }
 }
 /* reabilitação com probabilidade real: apoio da família, determinação, estado emocional */
 function chanceTratarVicio(modo) {
@@ -1111,5 +1107,6 @@ function eventosDeEpocaDoAno() {
   if (S.flags.ditadura && chance(0.55)) out.push(evDitadura());
   if (S.titulo && chance(0.1)) out.push(evEcoTitulo());
   if (typeof revJanela === "function" && (S.influencia || 0) >= 55 && !S.flags.revolucaoFeita && !S.prisao && chance(0.4)) out.push(evRevolucao());
+  if (typeof evVicios === "function") { const ev = evVicios(); if (ev) out.push(ev); }
   return out;
 }

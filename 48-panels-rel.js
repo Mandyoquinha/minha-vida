@@ -555,6 +555,7 @@ PANELS.more = function () {
   itens.push({ i: "👕", t: "Roupa e cabelo", s: "Trocar o estilo muda como o mundo te lê", r: "abrir", on: () => UI.go("vestuario") });
   itens.push({ i: "📊", t: "Prontuário da vida", s: "Idade, escola, trabalho e número de eventos", r: "abrir", on: () => UI.go("pront") });
   itens.push({ i: "🩺", t: "Saúde", s: "Doenças, consultas, exames e tratamentos", r: "abrir", on: () => UI.go("saude") });
+  itens.push({ i: "🚫", t: "Vícios & Recuperação", s: "Álcool, drogas, jogo e nicotina — plano, tratamento e anos limpo", r: "abrir", on: () => UI.go("vicios") });
   if (S.idade >= 14) itens.push({ i: "🏳️‍🌈", t: "Identidade", s: "Sexualidade, gênero e como a sociedade te lê", r: "abrir", on: () => UI.go("identidade") });
   if (S.mafia) itens.push({ i: "🕴️", t: "Sua organização", s: DATA.mafia.niveis[S.mafia.nivel], r: "abrir", on: () => UI.go("mafia") });
   if (S.julgamento) itens.push({ i: "⚖️", t: "Julgamento", s: "A ata do seu processo", r: "abrir", on: () => UI.go("julgamento") });

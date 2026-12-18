@@ -54,19 +54,9 @@ PANELS.saude = function () {
   if (!S.flags.medicamento) itens.push({ i: "💊", t: "Acompanhamento com psiquiatra", s: "Remédio ajustado — ajuda depressão, ansiedade e psicose", r: `~${money(Math.round(180 * S.custos))}`, on: tomarRemedio });
   if (mentais.length) itens.push({ i: "🏥", t: "Internação voluntária", s: "30 dias de rotina protegida e acompanhamento", r: `~${money(Math.round(15000 * S.custos))}`, rk: "no", on: internarClinica });
 
-  itens.push({ sec: "🔄 Vícios e reabilitação" });
-  const vicios = viciosLista();
-  if (vicios.length) {
-    itens.push({ hint: `Vícios ativos: <b>${vicios.map(v => v.icone + " " + v.nome).join(" · ")}</b>. Recaída é parte do caminho — o tratamento tem chance real de sucesso conforme seu apoio familiar, determinação e estado emocional.` });
-    const pAA = chanceTratarVicio("aa"), pClin = chanceTratarVicio("clinica"), pAmb = chanceTratarVicio("ambulatorio");
-    itens.push({ i: "🪑", t: "Grupos do AA (gratuito)", s: "Reuniões semanais, gente comum e o passo de cada dia", r: pct(pAA * 100) + " de sucesso", disabled: !!ago("tratVicio" + S.ano), on: () => UI.confirm("Entrar nos grupos do AA?", `Chance de sucesso agora: ${pct(pAA * 100)}. Grátis — e ninguém é obrigado a falar na primeira reunião.`, () => tratamentoVicio("aa")) });
-    itens.push({ i: "🏥", t: "Internação em clínica (90 dias)", s: "Desintoxicação completa com acompanhamento médico", r: `~${money(Math.round(12000 * S.custos))} · ${pct(pClin * 100)}`, rk: "no", disabled: !!ago("tratVicio" + S.ano), on: () => UI.confirm("Internar por 90 dias?", `Custo ~${money(Math.round(12000 * S.custos))}. Chance de sucesso: ${pct(pClin * 100)}.`, () => tratamentoVicio("clinica")) });
-    itens.push({ i: "🗓️", t: "Tratamento ambulatorial", s: "Semanas de terapia e grupo, no seu ritmo", r: `~${money(Math.round(1500 * S.custos) * 6)} · ${pct(pAmb * 100)}`, disabled: !!ago("tratVicio" + S.ano), on: () => UI.confirm("Começar tratamento ambulatorial?", `Seis meses de sessões (~${money(Math.round(1500 * S.custos) * 6)}). Chance de sucesso: ${pct(pAmb * 100)}.`, () => tratamentoVicio("ambulatorio")) });
-  } else if (S.flags.limpo || S.flags.jaTratouVicio) {
-    itens.push({ hint: "Você está em recuperação. Recaída não é fracasso — é sinal de que o tratamento continua: AA, grupo ou ambulatorial sempre estão na mesa." });
-  } else {
-    itens.push({ hint: "Nenhum vício ativo. Cuidado com as primeiras vezes: uma oferta numa festa, um copo a mais por semanas — é assim que a dependência começa, sem fazer barulho." });
-  }
+  itens.push({ sec: "🔄 Vícios e recuperação" });
+  itens.push({ hint: "Álcool, drogas, jogo e nicotina ganharam casa própria: painel com plano de segurança, redução de danos, tratamento, anos limpo e marcos." });
+  itens.push({ i: "🚫", t: "Abrir o painel de vícios", s: "Recuperação, tratamento, redução de danos e contador de anos limpo", r: "abrir", on: () => UI.go("vicios") });
 
   itens.push({ sec: "🏳️‍🌈 Afirmação de gênero" });
   const tl = transLeis();

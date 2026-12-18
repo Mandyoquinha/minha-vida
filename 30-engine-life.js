@@ -217,6 +217,7 @@ function ageUp() {
   const morteDoenca = saudeTick();
   if (morteDoenca) { annualBusy = false; return die("doenca", morteDoenca); }
   vicioTick();
+  viciosTick();
   job2Tick();
   if (S.idade < 35) S.netWorthBefore35 = Math.max(S.netWorthBefore35 || 0, netWorth());
   verificarFaixas();
