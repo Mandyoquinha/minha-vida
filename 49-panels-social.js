@@ -46,18 +46,14 @@ function comentarioLocal(post) {
 
 async function comentariosIA(post) {
   const c = aiCfg();
-  const r = await fetch(c.url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
-    body: JSON.stringify({
-      model: c.model || "gemini-3.5-flash-lite",
-      messages: [
-        { role: "system", content: "Você é um gerador de comentários de rede social em português do Brasil. Responda SOMENTE com JSON válido: {\"comentarios\":[{\"nome\":\"nome curto\",\"texto\":\"comentário de até 12 palavras\"}]}. Gere 2 a 4 comentários realistas e variados (amigos, conhecidos, um troll leve). Nomes fictícios brasileiros ou do país do usuário. Sem markdown." },
-        { role: "user", content: `O usuário ${S.nome}, ${S.idade} anos, tem ${S.social.seguidores} seguidores e postou: "${post.t}". Gere os comentários.` }
-      ],
-      temperature: 1.0
-    })
-  });
+  const r = await fetchIA(c, JSON.stringify({
+    model: c.model || "gemini-3.5-flash-lite",
+    messages: [
+      { role: "system", content: "Você é um gerador de comentários de rede social em português do Brasil. Responda SOMENTE com JSON válido: {\"comentarios\":[{\"nome\":\"nome curto\",\"texto\":\"comentário de até 12 palavras\"}]}. Gere 2 a 4 comentários realistas e variados (amigos, conhecidos, um troll leve). Nomes fictícios brasileiros ou do país do usuário. Sem markdown." },
+      { role: "user", content: `O usuário ${S.nome}, ${S.idade} anos, tem ${S.social.seguidores} seguidores e postou: "${post.t}". Gere os comentários.` }
+    ],
+    temperature: 1.0
+  }));
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
   const txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";

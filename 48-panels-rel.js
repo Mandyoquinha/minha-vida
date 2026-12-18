@@ -768,7 +768,7 @@ const AI_LS = "minhavida.ai.v1";
 /* ⚠️ ATENÇÃO: se você colar uma chave AQUI, ela vai para o repositório público
    e qualquer pessoa pode usá-la. Prefira colar a chave no painel (localStorage).
    Este slot existe só para quem aceita o risco e quer jogar sem configurar. */
-const IA_CHAVE_EMBUTIDA = "AQ.Ab8RN6KwzhbzQKYWGNracgjBujnLDwBTeXPAYnP6q7p-kcCjvA";
+const IA_CHAVE_EMBUTIDA = "";
 function aiCfg() {
   let c = {};
   try { c = JSON.parse(localStorage.getItem(AI_LS)) || {}; } catch (e) { c = {}; }
@@ -779,6 +779,19 @@ function aiCfg() {
 }
 function salvarAiCfg(cfg) { localStorage.setItem(AI_LS, JSON.stringify(cfg)); }
 function aiAtiva() { const c = aiCfg(); return !!(c.url && c.key); }
+/* 503/429 do Google são sobrecarga transitória; um retry com pausa corta a maioria das falhas visíveis. */
+async function fetchIA(c, body, tent = 0) {
+  const r = await fetch(c.url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
+    body
+  });
+  if (!r.ok && [500, 502, 503, 504, 429].includes(r.status) && tent < 1) {
+    await new Promise(res => setTimeout(res, 2500));
+    return fetchIA(c, body, tent + 1);
+  }
+  return r;
+}
 
 function contextoVida() {
   const limpar = t => String(t).replace(/<[^>]*>/g, "");
@@ -850,11 +863,7 @@ const SYS_NARRADOR = "Você é o narrador de um simulador de vida em português 
 
 async function pedirMomentoIA() {
   const c = aiCfg();
-  const r = await fetch(c.url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
-    body: JSON.stringify({ model: c.model || "gemini-3.5-flash-lite", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\n" + diretrizIA() }], temperature: 1.0 })
-  });
+  const r = await fetchIA(c, JSON.stringify({ model: c.model || "gemini-3.5-flash-lite", messages: [{ role: "system", content: SYS_NARRADOR }, { role: "user", content: contextoVida() + "\n\n" + diretrizIA() }], temperature: 1.0 }));
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
   const txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "";
