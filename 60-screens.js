@@ -366,6 +366,8 @@ UI.deathScreen = function () {
       </div>` },
     { html: `<div class="grid2 mt14">${STAT_KEYS.map(k => `<div class="stat" style="background:rgba(255,255,255,.05)"><div class="lab">${STAT_META[k].icon} ${STAT_META[k].label}</div><div class="val">${Math.round(S.stats[k])}</div></div>`).join("")}</div>` }
   ];
+  /* fecho da vida (70-fecho.js): última cena, livro, epílogo, memória, cartas e mundo */
+  if (typeof secoesDaMorte === "function") { try { itens.push(...secoesDaMorte()); } catch (e) { } }
   if (novo.length) itens.push({ html: `<div class="sec">🎗️ Faixas conquistadas nesta vida</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px">${novo.map(k => {
       const f = (DATA.faixas || []).find(x => x.k === k) || { icone: "🎗️", nome: k };
@@ -380,18 +382,34 @@ UI.deathScreen = function () {
   const body = this.show("");
   body.style.paddingTop = "16px";
   this.fillItems(body, itens);
+  if (typeof epilogoIAAsync === "function") { try { epilogoIAAsync("epilogoIAbox"); } catch (e) { } }
 };
 
 UI.renascer = function (filho) {
   const herdou = Math.round(Math.max(0, netWorth()) * (S.flags.semTestamento ? 0.4 : 0.7));
   const antes = {
     nome: S.nome, idade: S.idade, genero: S.genero,
+    feito: (S.melhorCargo || {}).nome || "", tracosAntigos: [...(S.tracos || [])], anoFim: S.ano,
     viuvo: S.rels.find(r => r.vivo && r.kind === "par"),
     demais: S.rels.filter(r => r !== filho && !["par", "avó", "avô"].includes(r.kind)).map(r => ({ ...r, meta: { ...r.meta } }))
   };
   const pais = S.pais, fam = S.familia, tracos = some(DATA.traits.map(t => t.k), ri(1, 2));
   this.hideScreen();
   newLife({ pais, gender: filho.sexo === "homem" ? "m" : "f", familia: fam, nome: filho.nome, tracos });
+
+  /* herança de memória (71-generacoes.js): o antepassado continua na família */
+  S.avoLegado = { nome: antes.nome, idadeMorte: antes.idade, feito: antes.feito, anoFim: antes.anoFim };
+  const cartasAvos = (LEG.cartasPendentes || []).splice(0);
+  if (cartasAvos.length) {
+    S.cartas = (S.cartas || []).concat(cartasAvos.map(c => ({ ano: c.ano, idade: c.idade, para: "ancestral", de: c.de || "ancestral", icone: "🫙", texto: c.texto, aberta: false })));
+    log(`🫙 Na caixa de sapato da casa nova estavam ${cartasAvos.length} carta(s) deixada(s) por ${esc(antes.nome)} — seu/sua antepassado(a). A família mudou de nome, não de memória.`, "birth");
+  }
+  const herdado = (antes.tracosAntigos || []).find(t => !S.tracos.includes(t));
+  if (herdado && chance(0.35)) {
+    S.tracos.push(herdado);
+    const nomeTraco = (DATA.traits.find(x => x.k === herdado) || { nome: herdado }).nome;
+    log(`🧬 Você herdou de ${esc(antes.nome)} o traço "${esc(nomeTraco)}" — às vezes família não é o que a gente tem, é o que a gente repete sem querer.`, "birth");
+  }
 
   S.money = Math.round(herdou * 0.35);
   S.stats.smarts = clamp(S.stats.smarts + ri(-4, 10), 5, 99);

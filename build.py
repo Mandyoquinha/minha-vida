@@ -4,7 +4,7 @@ base = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(os.path.dirname(base), "Minha Vida.html")
 site = os.path.join(base, "index.html")
 
-parts = sorted(glob.glob(os.path.join(base, "0*.html")) + glob.glob(os.path.join(base, "[1-6]*.js"))
+parts = sorted(glob.glob(os.path.join(base, "0*.html")) + glob.glob(os.path.join(base, "[1-7]*.js"))
                + glob.glob(os.path.join(base, "9*.html")), key=lambda p: os.path.basename(p))
 
 buf = []

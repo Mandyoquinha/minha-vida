@@ -214,6 +214,8 @@ function ageUp() {
   mundoTick();
   npcTick();
   socialTick();
+  /* módulos profundos (67-71): cidade viva, arte, dor, cartas, fotos, capítulos */
+  if (typeof tickAmbienteProfundo === "function") tickAmbienteProfundo();
   const morteDoenca = saudeTick();
   if (morteDoenca) { annualBusy = false; return die("doenca", morteDoenca); }
   vicioTick();
@@ -240,6 +242,8 @@ function ageUp() {
   if (marcos) fila.unshift(marcos);
   for (const ev of eventosDinamicosDoAno()) { if (fila.length < 3) fila.push(ev); }
   for (const ev of eventosDeEpocaDoAno()) { if (fila.length < 4) fila.push(ev); }
+  /* memória viva, mundo vivo, vida interior e gerações — um evento profundo por ano no máximo */
+  for (const ev of eventosProfundos()) { if (fila.length < 5) fila.push(ev); }
 
   S.pending = fila.map(e => e.id);
   if (fila.length) {
