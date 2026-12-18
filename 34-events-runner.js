@@ -121,7 +121,10 @@ function pretendente(preferido) {
   };
 }
 function crimePego(crimeNome) {
-  const leis = DATA.leisPorPais[S.pais] || { penaMul: 1, sonega: 0.1, notas: [] };
+  const leisBase = DATA.leisPorPais[S.pais] || { penaMul: 1, sonega: 0.1, notas: [] };
+  /* em eras de repressão (ditadura, Estado Novo, partido único) a pena é mais dura */
+  const rep = typeof repressaoAtual === "function" ? repressaoAtual() : null;
+  const leis = rep ? { ...leisBase, penaMul: leisBase.penaMul * 1.3, sonega: Math.max(0.02, leisBase.sonega - 0.05) } : leisBase;
   /* criança: sem cadeia — os pais são chamados e a vergonha é da casa */
   if (S.idade < 14) {
     log("🚨 Um guarda te abordou e te levou até a delegacia. Seus pais chegaram vermelhos de vergonha e te levaram para casa no ombro, como se você tivesse 3 anos de novo.", "crime");
@@ -160,7 +163,7 @@ function crimePego(crimeNome) {
 
   const ev = {
     id: "julgamento", icone: "⚖️", titulo: "O tribunal de " + (S.cidade ? S.cidade.nome : S.paisNome),
-    texto: `Você foi preso(a) por <b>${crime}</b> em ${S.paisNome}, ${S.ano}. ${nota} A defesa é sua decisão — e cada caminho muda a pena.`,
+    texto: `Você foi preso(a) por <b>${crime}</b> em ${S.paisNome}, ${S.ano}. ${nota} A defesa é sua decisão — e cada caminho muda a pena.${rep ? ` O país vive <b>${rep.nome}</b> (${rep.nota}): a lei da época pesa mais.` : ""}`,
     opts: [
       { t: "Advogado particular", i: "💼", s: `${money(custoAdv)} · defesa de verdade, pena menor`, custo: custoAdv, fx: () => {
           pay(custoAdv);

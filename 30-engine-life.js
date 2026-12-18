@@ -69,6 +69,7 @@ function newLife(opts) {
     desafio: null, prisao: null, fugitivo: false, registro: false,
     doencas: [], dsts: [], kills: 0, mafia: null, julgamento: null,
     poder: 0, titulo: null, job2: null, terapiaSessao: 0, generoId: "cis",
+    credibilidade: 0,
     semente: seed
   };
   S.flags.profEscolinha = pick(p.f || p.m);
@@ -214,6 +215,7 @@ function ageUp() {
   socialTick();
   const morteDoenca = saudeTick();
   if (morteDoenca) { annualBusy = false; return die("doenca", morteDoenca); }
+  vicioTick();
   job2Tick();
   if (S.idade < 35) S.netWorthBefore35 = Math.max(S.netWorthBefore35 || 0, netWorth());
   verificarFaixas();

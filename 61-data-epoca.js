@@ -31,6 +31,36 @@ DATA.normas = {
   kr: { aceito: [{ ate: 2100, a: 24 }], abortos: [{ ate: 2100, t: "proibido" }] }
 };
 
+/* ---------------- tecnologia: o que existe em cada ano ----------------
+   Fatos reais: web pública ~1991-1995, Friendster 2003, Orkut/Facebook 2004,
+   YouTube 2005, Twitter 2006, iPhone 2007, Instagram 2010, TikTok 2016. */
+DATA.tecnologia = { internet: 1995, redeSocial: 2003, video: 2005, smartphone: 2007, tiktok: 2016 };
+
+/* ---------------- casamento entre pessoas do mesmo sexo (ano real) ----------------
+   null = nunca reconhecido no país. Fontes: Brasil CNJ 2013, Portugal 2010,
+   México Cidade do México 2009 e resto do país até 2022, EUA Obergefell 2015,
+   Alemanha 2017; Japão/ Coreia do Sul/ Nigéria sem reconhecimento legal. */
+DATA.casamentoIgual = { br: 2013, pt: 2010, us: 2015, de: 2017, mx: 2022, jp: null, kr: null, ng: null };
+
+/* ---------------- eras de repressão (censura, prisões, AI-5, PIDE...) ----------------
+   O que o jogo usa: pena mais dura para crimes políticos e de costume,
+   leis barradas pela censura e medo de denunciar. */
+DATA.repressao = {
+  br: [
+    { de: 1937, ate: 1945, nome: "Estado Novo", nota: "censura, prisões e silêncio imposto" },
+    { de: 1964, ate: 1985, nome: "ditadura militar", nota: "AI-5, censura, exílios e tortura" }
+  ],
+  pt: [{ de: 1933, ate: 1974, nome: "Estado Novo", nota: "PIDE, censura e trabalho forçado" }],
+  de: [{ de: 1933, ate: 1945, nome: "ditadura nazista", nota: "perseguição, censura e horror" }],
+  ng: [
+    { de: 1966, ate: 1979, nome: "governo militar", nota: "golpes e instabilidade" },
+    { de: 1984, ate: 1999, nome: "governo militar", nota: "lei marcial e execuções sumárias" }
+  ],
+  kr: [{ de: 1961, ate: 1987, nome: "governo militar", nota: "lei marcial, censura e protestos esmagados" }],
+  mx: [{ de: 1930, ate: 2000, nome: "partido único", nota: "um só partido no poder por sete décadas" }],
+  us: [], jp: []
+};
+
 /* ---------------- títulos de nobreza por lugar e época ----------------
    famMin = riqueza mínima da família (DATA.familias[].riqueza). */
 DATA.titulos = [

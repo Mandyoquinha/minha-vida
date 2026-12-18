@@ -347,7 +347,7 @@ PANELS.pessoa = function () {
     itens.push({ sec: "💘 Vocês dois" });
     if (S.idade >= 18) itens.push({ i: "🔥", t: "Intimidade", s: "A noite é de vocês — proteção faz parte da escolha", r: "abrir", disabled: !!ago("intim" + r.key), on: () => { spend("intim" + r.key); abrirEncontroIntimo(r); } });
     itens.push({ i: "🎁", t: "Dar um presente", s: "Você conhece o gosto da pessoa — escolha com cuidado", r: "abrir", disabled: S.idade < 5 || !!ago("presente" + r.key), on: () => abrirPresente(r) });
-    if (!r.meta.casado && r.rel > 55 && S.idade >= 19)
+    if (!r.meta.casado && r.rel > 55 && S.idade >= 19 && casamentoIgualPossivel(r))
       itens.push({ i: "💍", t: "Propor casamento", s: `Anel custa ${money(Math.round(clamp(S.money * 0.05, 4000, 200000)))}`, r: pct(clamp(r.rel - 10, 5, 95)) + "%", disabled: !!ago("prop") || !!S.casamento, on: () => {
         spend("prop"); const custo = Math.round(clamp(S.money * 0.05, 4000, 200000)); pay(custo);
         if (chance(clamp(r.rel / 105, 0.05, 0.95))) {
@@ -357,6 +357,8 @@ PANELS.pessoa = function () {
         } else { r.rel = clamp(r.rel - 30, 0, 100); log(`💔 ${esc(r.nome.split(" ")[0])} disse não. A plateia fingiu que não viu.`, "bad"); addStat("happy", -22); }
         UI.refresh(); UI.renderAll(); persist();
       } });
+    else if (!r.meta.casado && r.rel > 55 && S.idade >= 19 && mesmoSexoPar(r))
+      itens.push({ hint: `⚖️ <b>A lei da época barra:</b> em ${S.paisNome}, em ${S.ano}, o casamento entre pessoas do mesmo sexo não é reconhecido${anoCasamentoIgual() ? " — no jogo, vale a partir de <b>" + anoCasamentoIgual() + "</b>" : ""}. Vocês continuam juntos; o cartório, não.` });
     if (S.casamento && S.casamento.parKey === r.key) itens.push({ i: "💒", t: "Planejar o casamento", s: "Local, cores, roupa e convidados — do seu jeito", r: "abrir", on: () => UI.go("casamento") });
     if (r.meta.casado) {
       itens.push({ i: "📜", t: "Assinar acordo pré-nupcial", s: "Protege patrimônio se acabar", r: money(9000), disabled: !!ago("prenup") || r.meta.prenup, on: () => { spend("prenup"); pay(9000); r.meta.prenup = true; log("📜 Acordo assinado. Romântico, mas prudente.", "money"); UI.refresh(); } });
@@ -623,7 +625,12 @@ PANELS.politica = function () {
   const atual = polCargoAtual();
   const pEleicao = chanceEleicao();
   itens.push({ sec: "📊 Seu peso político" });
-  itens.push({ hint: `Fama <b>${Math.round(S.fame)}</b>/100 · Poder <b>${Math.round(S.poder || 0)}</b> · Karma ${Math.round(S.karma)}/100. Chance de vencer uma disputa agora: <b>${pct(pEleicao * 100)}</b>.` });
+  itens.push({ hint: `Fama <b>${Math.round(S.fame)}</b>/100 · Poder <b>${Math.round(S.poder || 0)}</b> · Karma ${Math.round(S.karma)}/100 · Credibilidade <b>${Math.round(S.credibilidade || 0)}</b>/100. Chance de vencer uma disputa agora: <b>${pct(pEleicao * 100)}</b>. Política nunca é fácil — mas labia, fama e credibilidade construída mudam o jogo.` });
+  if (!atual) {
+    itens.push({ sec: "📣 Construir credibilidade" });
+    itens.push({ hint: "Quem nunca exerceu cargo precisa se fazer acreditar: cada ação tem chance de sucesso conforme sua lábia (inteligência), aparência, carisma e saúde — e falhar também custa." });
+    for (const camp of CAMPANHAS) itens.push({ i: camp.icone, t: camp.nome, s: camp.nota, r: "1x/ano", disabled: !!ago("cred" + camp.k + S.ano) || (camp.k === "entrevista" && S.fame < 15), on: () => campanhaCredibilidade(camp.k) });
+  }
   if (atual) {
     itens.push({ sec: `${atual.icone} ${atual.nome}` });
     if (S.flags.ditadura) itens.push({ hint: "🚨 Você governa por decreto. O Congresso não existe mais — e o mundo está olhando." });

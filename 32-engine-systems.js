@@ -26,6 +26,21 @@ function escolaTick() {
     log(`🎒 Você entrou no <b>Ensino Fundamental</b>. ${S.familia === "pobre" ? "Mochila remendada, caderno de capa dura emprestada." : "Material novo e uniforme passado."}`, "school");
     addStat("smarts", 3);
   }
+  /* prova final do ano: estudar muito, notas altas e inteligência aumentam a chance de passar */
+  if (["fund", "medio"].includes(e.etapa) && a >= 6 && a < 18 && !e.abandonou) {
+    const preparo = clamp(e.notas * 0.5 + S.stats.smarts * 0.35 + (S.estudadoAno ? 18 : 0), 0, 120);
+    const p = clamp(0.30 + preparo / 130, 0.08, 0.95);
+    if (chance(p)) {
+      e.notas = clamp(e.notas + ri(2, 6), 0, 100);
+      addStat("happy", ri(2, 5));
+      log(`📝 Provas de fim de ano: <b>passou em tudo</b>. ${S.estudadoAno ? "O ano debruçado nos livros pagou." : "No limite — mas o boletim fechou o ano verde."}`, "school");
+    } else {
+      e.notas = clamp(e.notas - ri(4, 9), 0, 100);
+      addStat("happy", -ri(2, 5));
+      log(`📝 Provas de fim de ano: <b>reprovou em algumas matérias</b>. ${S.estudadoAno ? "Mesmo tendo estudado, a prova veio dura." : "A desculpa de 'não deu tempo' não cola com a coordenação."}`, "bad");
+      if (e.notas < 30 && chance(0.35)) { e.reprovou++; log(`🔁 Você reprovou o ano. Mesma turma de novo — agora com mais humildade.`, "bad"); }
+    }
+  }
   if (a === 15 && e.etapa === "fund" && !e.abandonou) {
     e.etapa = "medio";
     log(`📘 Você passou para o <b>Ensino Médio</b> (${e.notas >= 70 ? "na turma avançada" : "na turma regular"}).`, "school");
@@ -343,7 +358,10 @@ function npcTick() {
     if (n.idade > 104 && chance(0.3)) { n.vivo = false; continue; }
     if (S.idade < 4 || agiu >= 2) continue;
     const pnome = esc(n.nome.split(" ")[0]);
-    if (n.mem.favor >= 2 && chance(0.22)) {
+    /* a relação do NPC com você (se existir) muda a probabilidade de ele agir */
+    const relLigada = (S.rels || []).find(r => r.vivo && r.meta && r.meta.npcKey === n.key) || null;
+    const mod = relLigada ? clamp((relLigada.rel - 50) / 250, -0.15, 0.15) : 0;
+    if (n.mem.favor >= 2 && chance(0.22 + mod)) {
       agiu++; n.mem.favor = 0; n.mem.encontros++;
       if (chance(0.5)) {
         const v = Math.round(ri(200, 3500) * S.custos);
@@ -353,7 +371,7 @@ function npcTick() {
         addStat("happy", ri(4, 9));
         log(`🤝 <b>${pnome}</b> apareceu do nada só para perguntar como você está. Tem gente que lembra — e isso vale ouro.`, "love");
       }
-    } else if (n.mem.rancor >= 2 && chance(0.18)) {
+    } else if (n.mem.rancor >= 2 && chance(0.18 - mod)) {
       agiu++; n.mem.rancor = 0; n.mem.encontros++;
       const o_que = ri(1, 3);
       if (o_que === 1) {
@@ -367,13 +385,24 @@ function npcTick() {
         addStat("happy", -ri(3, 7));
         log(`😒 <b>${pnome}</b> te ignorou na rua com alguém por perto. A indiferença de quem já te julgou como inimigo pesa.`, "warn");
       }
+    } else if (relLigada && relLigada.rel >= 75 && chance(0.10 + mod)) {
+      agiu++;
+      if (chance(0.5)) {
+        const v = Math.round(ri(800, 6000) * S.custos);
+        addMoney(v);
+        log(`💼 <b>${pnome}</b> indicou você para um serviço simples e a comissão caiu na hora: ${money(v)}. Quem te quer bem abre porta.`, "money");
+      } else {
+        addStat("happy", ri(5, 10));
+        S.fame = clamp(S.fame + ri(1, 3), 0, 100);
+        log(`🤝 <b>${pnome}</b> defendeu seu nome na frente de gente que podia te atrapalhar. Amizade de verdade é essa.`, "love");
+      }
     }
   }
 }
 
 /* ---------------- REDE SOCIAL ---------------- */
 function socialTick() {
-  const so = S.social; if (!so || S.idade < 12) return;
+  const so = S.social; if (!so || S.idade < 12 || !socialDisponivel()) return;
   const postsRecentes = so.posts.filter(x => S.ano - x.ano <= 2).length;
   let delta = Math.round(S.fame / 30) + postsRecentes * ri(0, 3) - 1;
   if (hasTrait("carisma")) delta += 1;

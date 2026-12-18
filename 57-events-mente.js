@@ -77,6 +77,24 @@ EV({ id: "oferta-revenda", min: 18, max: 45, w: 3, cond: (s) => s.money < 30000 
     { t: "Recusar e sumir do bar", i: "🚪", fx: () => { log("🚪 Você pagou sua rodada e foi embora sem olhar para trás. O conhecido entendeu. A rua lembra.", "warn"); return { ...S_(2), karma: 5 }; } }
   ] });
 
+/* ---------------- vícios: a porta de entrada ---------------- */
+EV({ id: "primeiro-copo-social", min: 14, max: 19, w: 5, icone: "🍹", titulo: "O copo que todos esperam",
+  texto: "Reunião na casa de um amigo: copo colorido com cheiro de álcool e a turma olhando para você. 'É só para experimentar', dizem todos — e ninguém explica o quanto pesa o 'só'.",
+  opts: [
+    { t: "Beber para não se destacar", i: "🥤", chance: 0.5, attr: "happy", dc: 50, drama: (ok) => ok ? "🥤 Você gostou, riu alto e o copo colorido entrou na rotina dos encontros sem pedir licença." : "🥤 Você passou mal na frente de todos e jurou nunca mais — mas o próximo convite já chegou.", fx: () => ({ ...S_(6, -4), flags: { bebeSocial: true } }), fail: () => ({ ...S_(-8), flags: { bebeSocial: true, vexame: true } }) },
+    { t: "Pedir refrigerante e seguir a noite", i: "🧃", fx: () => { log("🧃 Você levantou seu copo de refrigerante com a turma e ninguém morreu por isso. Também dá para ser da festa sem álcool.", "good"); return { ...S_(4), karma: 1 }; } },
+    { t: "Ir embora cedo", i: "🚪", fx: () => { log("🚪 Você foi embora antes da madrugada. Cada noite que você não vive é uma noite que não te cobra depois.", "warn"); return { ...S_(-2, 5) }; } }
+  ] });
+
+EV({ id: "oferta-droga-teen", min: 14, max: 17, w: 3, icone: "💊", titulo: "Algo embrulhado no guardanapo",
+  cond: (s) => s.stats.happy < 50 || hasTrait("rebelde") || hasTrait("atrevido"),
+  texto: "Num intervalo, um mais velho abre um guardanapo e oferece: 'Experimenta, tira o tédio da sala. Ninguém da sua idade resiste.' A curiosidade pesa mais que o medo — por um segundo.",
+  opts: [
+    { t: "Aceitar 'só uma vez'", i: "🫥", chance: 0.35, attr: "smarts", dc: 55, drama: (ok) => ok ? "🫥 Você sentiu pouco e guardou a lição: a curiosidade foi saciada sem virar rotina. Por enquanto." : "🫥 Você passou mal, acordou assustado e entendeu na carne por que 'só uma vez' é a frase mais cara que existe.", fx: () => ({ ...S_(-4), flags: { experimentouDroga: true } }), fail: () => ({ ...S_(-14, -10), flags: { experimentouDroga: true, curiosidadeDroga: true } }) },
+    { t: "Recusar e sair de perto", i: "🙅", fx: () => { log("🙅 'Não é meu negócio.' Você saiu de perto sem drama — e o respeito da sala veio junto, do jeito silencioso.", "good"); return { ...S_(4), karma: 2, flags: { soubeRecusar: true } }; } },
+    { t: "Contar para um adulto de confiança", i: "🧑‍🏫", fx: () => { log("🧑‍🏫 Você contou para a coordenação. A oferta acabou — e quem ofereceu perdeu o direito de te oferecer qualquer coisa de novo.", "good"); return { ...S_(6), karma: 3 }; } }
+  ] });
+
 EV({ id: "reabilitacao", min: 18, max: 60, w: 5, cond: (s) => s.flags.vicioDrogas || s.flags.alcoolatra, icone: "🔄", titulo: "A conta chegou",
   texto: "Trabalho, família, dinheiro, saúde: tudo pegou fogo ao mesmo tempo. O espelho pergunta 'até quando?', e você não tem resposta honesta.",
   opts: [

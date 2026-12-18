@@ -24,6 +24,104 @@ function lancarEvento(ev) {
   showNextEvent([ev], () => { UI.renderAll(); persist(); });
 }
 
+/* ---------------- época, tecnologia e leis do ano ---------------- */
+function repressaoAtual() { const l = DATA.repressao[S.pais] || []; return l.find(x => S.ano >= x.de && S.ano <= x.ate) || null; }
+function techDisponivel(k) { return S.ano >= (DATA.tecnologia[k] || 9999); }
+function socialDisponivel() { return techDisponivel("redeSocial"); }
+function anoCasamentoIgual() { return DATA.casamentoIgual[S.pais]; }
+function casamentoIgualPossivel(par) {
+  if (!par || !mesmoSexoPar(par)) return true;
+  const ano = DATA.casamentoIgual[S.pais];
+  return ano !== null && S.ano >= ano;
+}
+
+/* ---------------- vícios: entrada, progressão anual e reabilitação ---------------- */
+function vicioAtivo() { return !!(S.flags.vicioDrogas || S.flags.alcoolatra || S.flags.vicioJogo); }
+function viciosLista() {
+  const v = [];
+  if (S.flags.vicioDrogas) v.push({ k: "drogas", nome: "Dependência de drogas", icone: "💊" });
+  if (S.flags.alcoolatra) v.push({ k: "alcool", nome: "Dependência de álcool", icone: "🍺" });
+  if (S.flags.vicioJogo) v.push({ k: "jogo", nome: "Dependência de jogo", icone: "🎰" });
+  return v;
+}
+/* progressão anual: curiosidade, bebeSocial e escapismo viram dependência */
+function vicioTick() {
+  const f = S.flags;
+  const escapista = S.stats.happy < 45 ? 0.06 : 0;
+  if (f.experimentouDroga && !f.vicioDrogas) {
+    const p = clamp(0.07 + escapista + (f.curiosidadeDroga ? 0.10 : 0), 0.02, 0.4);
+    if (chance(p)) { f.vicioDrogas = true; log("💊 A 'umas vezes' virou toda semana. A dependência chegou sem fazer barulho.", "bad"); }
+  }
+  if (f.bebeSocial && !f.alcoolatra) {
+    const p = clamp(0.09 + escapista + (hasTrait("rebelde") ? 0.05 : 0), 0.02, 0.4);
+    if (chance(p)) { f.alcoolatra = true; log("🍺 O copo de sexta virou copo de todos os dias. Ninguém notou — menos você.", "bad"); }
+  }
+  if (f.vicioJogo && chance(0.12 + escapista)) {
+    const v = Math.round(ri(500, 6000) * S.custos);
+    if (S.money > v) { addMoney(-v); log(`🎰 A banca levou mais uma rodada: ${money(v)} a menos. Você jurou que era a última.`, "bad"); }
+    else { addStat("happy", -7); log("🎰 Você foi até o limite do crédito e voltou a pé. O jogo não espera ninguém.", "bad"); }
+  }
+  if (f.alcoolatra || f.vicioDrogas) addStat("health", -ri(1, 3), true);
+}
+/* reabilitação com probabilidade real: apoio da família, determinação, estado emocional */
+function chanceTratarVicio(modo) {
+  const apoio = (S.rels || []).filter(r => r.vivo && ["mae", "pai", "par", "irma", "irmao", "amigo"].includes(r.kind));
+  const suporte = apoio.length ? clamp(apoio.reduce((s, r) => s + r.rel, 0) / apoio.length / 100, 0, 1) : 0.3;
+  const base = modo === "aa" ? 0.42 : modo === "clinica" ? 0.62 : 0.48;
+  return clamp(base + suporte * 0.25 + (hasTrait("obstinado") ? 0.08 : 0) - (S.stats.happy < 30 ? 0.10 : 0) + (S.flags.jaTratouVicio ? -0.08 : 0.05), 0.1, 0.9);
+}
+function tratamentoVicio(modo) {
+  if (!vicioAtivo()) return UI.toast("Nenhum vício ativo para tratar agora.");
+  if (ago("tratVicio" + S.ano)) return UI.toast("Um tratamento por ano: o corpo precisa de tempo.");
+  spend("tratVicio" + S.ano);
+  const custo = modo === "aa" ? 0 : modo === "clinica" ? Math.round(12000 * S.custos) : Math.round(1500 * S.custos) * 6;
+  if (custo > 0 && !pay(custo)) return UI.toast(`Esse tratamento custa ${money(custo)} — sem adiantar começar pela metade.`);
+  const p = chanceTratarVicio(modo);
+  const nomes = { aa: "🪑 Os grupos do AA te acolheram", clinica: "🏥 A internação foi dura, mas honesta", ambulatorio: "🗓️ O tratamento ambulatorial foi devagar e semanal" };
+  if (chance(p)) {
+    S.flags.vicioDrogas = false; S.flags.alcoolatra = false; S.flags.vicioJogo = false;
+    S.flags.limpo = true; S.flags.jaTratouVicio = true;
+    if (modo === "aa") S.flags.emAA = true;
+    addStat("happy", ri(12, 20)); addStat("health", ri(4, 10));
+    log(`${nomes[modo]}. Você secou — e a recuperação virou rotina. Recaída ainda é risco real: vício tratado se cuida todo dia.`, "good");
+  } else {
+    S.flags.recaiVicio = true; S.flags.jaTratouVicio = true;
+    addStat("happy", -ri(10, 16)); addStat("health", -ri(4, 9));
+    log(`${nomes[modo]}, mas a recaída chegou antes do fim. O vício voltou mais forte — e a vergonha, mais pesada. Ainda dá para tentar de novo.`, "bad");
+  }
+  UI.closeSheet(); UI.renderAll(); persist();
+}
+
+/* ---------------- credibilidade política: labia se constrói ---------------- */
+const CAMPANHAS = [
+  { k: "porta", nome: "Bater de porta em porta", icone: "🚪", custo: () => 0, mod: -0.05, nota: "Grátis, cansativo e antigo: olho no olho com eleitor." },
+  { k: "comicio", nome: "Montar um comício", icone: "📣", custo: () => Math.round(ri(20000, 90000) * S.custos), mod: 0.05, nota: "Carro de som, bandeiras e multidão — caro, mas visível." },
+  { k: "entrevista", nome: "Dar entrevista na TV", icone: "📺", custo: () => 0, mod: 0, nota: "Exige fama mínima: sem nome, a TV não chama." }
+];
+function campanhaCredibilidade(tipo) {
+  if (ago("cred" + tipo + S.ano)) return UI.toast("Uma ação de credibilidade por tipo, por ano.");
+  spend("cred" + tipo + S.ano);
+  const camp = CAMPANHAS.find(c => c.k === tipo);
+  if (!camp) return;
+  if (tipo === "entrevista" && S.fame < 15) return UI.toast("Sem fama mínima, a TV não te chama.");
+  const custo = camp.custo();
+  if (custo > 0 && !pay(custo)) return UI.toast(`O ${camp.nome.toLowerCase()} custa ${money(custo)}.`);
+  let p = 0.42 + (S.stats.smarts - 50) / 250 + (S.stats.looks - 50) / 300 + (hasTrait("carisma") ? 0.12 : 0) + (S.stats.health - 50) / 400 + camp.mod;
+  p = clamp(p, 0.08, 0.92);
+  if (chance(p)) {
+    const g = ri(7, 14);
+    S.credibilidade = clamp((S.credibilidade || 0) + g, 0, 100);
+    S.fame = clamp(S.fame + ri(1, 4), 0, 100);
+    addStat("happy", ri(2, 6));
+    log(`📣 ${camp.icone} <b>${camp.nome}</b> funcionou: +${g} de credibilidade. ${pick(["As pessoas guardaram o seu nome.", "Você aprendeu a falar com multidão e com uma pessoa só.", "A oposição chamou de palanque — e foi embora."])}`, "fame");
+  } else {
+    S.credibilidade = clamp((S.credibilidade || 0) - ri(2, 5), 0, 100);
+    addStat("happy", -ri(3, 7));
+    log(`📉 ${camp.icone} <b>${camp.nome}</b> flopou: ${pick(["ninguém abriu a porta", "o carro de som quebrou no meio do comício", "a resposta saiu pior que a pergunta"])}. Credibilidade abalada.`, "bad");
+  }
+  UI.renderAll(); persist();
+}
+
 /* ---------------- doenças físicas ---------------- */
 function doencaInfo(k) { return DATA.doencas.find(d => d.k === k); }
 function dstInfo(k) { return DATA.dsts.find(d => d.k === k); }
@@ -760,7 +858,7 @@ function assumirCargo(c) {
 }
 
 function chanceEleicao() {
-  return clamp(0.18 + S.fame / 160 + (S.poder || 0) / 250 + S.karma / 500 + (S.stats.smarts - 50) / 400 - (S.registro ? 0.25 : 0), 0.05, 0.92);
+  return clamp(0.08 + (S.credibilidade || 0) / 180 + S.fame / 160 + (S.poder || 0) / 250 + S.karma / 500 + (S.stats.smarts - 50) / 400 + (hasTrait("carisma") ? 0.06 : 0) - (S.registro ? 0.25 : 0), 0.03, 0.9);
 }
 
 function cuidarCidade() {
@@ -786,6 +884,13 @@ function proporLei() {
   if (!c || ["vereador"].includes(c.k)) return UI.toast("Vereador não vota lei nacional — primeiro cargo, primeiro passo.");
   if (ago("lei" + S.ano)) return UI.toast("Uma lei por ano: o Congresso não é fábrica.");
   spend("lei" + S.ano);
+  const rep = repressaoAtual();
+  if (rep && chance(0.45)) {
+    log(`🚫 A lei nem chegou à mesa: em plena <b>${rep.nome}</b> (${rep.nota}), a censura barra o que mexe com costume. O projeto volta para a gaveta — e alguém fica de olho em você.`, "bad");
+    addStat("happy", -4);
+    UI.refresh(); UI.renderAll(); persist();
+    return;
+  }
   const lei = pick(DATA.leisPol);
   const efeitos = {
     educacao: () => { addStat("smarts", 2); addStat("happy", 3); },

@@ -130,7 +130,9 @@ EV({ id: "casar-jovem", min: 22, max: 32, w: 4, icone: "💒", titulo: "Um pedid
   cond: (s) => s.rels.some(r => r.vivo && r.kind === "par" && r.rel > 60),
   texto: "Ajoelhou no meio do restaurante. Todo mundo olhando para você.",
   opts: [
-    { t: "Dizer sim", i: "💍", fx: () => { const par = S.rels.find(r => r.vivo && r.kind === "par"); par.meta.casado = true; par.meta.casouAos = S.idade; par.rotulo = "Cônjuge"; log("💒 Casaram em três meses. Festa caótica, lua de mel inesquecível.", "love"); return S_(26, 0, -2); } },
+    { t: "Dizer sim", i: "💍", fx: () => { const par = S.rels.find(r => r.vivo && r.kind === "par");
+      if (par && !casamentoIgualPossivel(par)) { log(`💒 Vocês se amam — mas em ${S.paisNome}, em ${S.ano}, a lei não reconhece casamento entre pessoas do mesmo sexo. O cartório manda viverem juntos; o papel, um dia, pode vir.`, "warn"); return S_(14, 0, 4); }
+      par.meta.casado = true; par.meta.casouAos = S.idade; par.rotulo = "Cônjuge"; log("💒 Casaram em três meses. Festa caótica, lua de mel inesquecível.", "love"); return S_(26, 0, -2); } },
     { t: "Pedir mais tempo", i: "⏳", fx: () => { const par = S.rels.find(r => r.vivo && r.kind === "par"); par.rel = clamp(par.rel - 18, 0, 100); log("⏳ Você ganhou silêncio e uma conversa difícil.", "warn"); return S_(-6, 0, 3); } }
   ] });
 

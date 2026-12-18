@@ -130,7 +130,7 @@ function aposentar() {
 
 function listagemEmpregos() {
   if (!S.vagas || S.vagasAno !== S.ano) {
-    const pool = DATA.carreiras.filter(c => !c.ilegal && c.edu <= S.edu.diploma + (S.edu.diploma >= 1 ? 0 : 0) && (!S.blacklist || !S.blacklist.includes(c.k)));
+    const pool = DATA.carreiras.filter(c => !c.ilegal && !(c.anoMin && S.ano < c.anoMin) && c.edu <= S.edu.diploma + (S.edu.diploma >= 1 ? 0 : 0) && (!S.blacklist || !S.blacklist.includes(c.k)));
     const bag = pool.map(c => ({ ...c, w: (c.w || 2) * (c.edu === 0 ? 1.3 : 1) }));
     S.vagas = [];
     while (S.vagas.length < 8 && bag.length) {
@@ -146,6 +146,7 @@ function faltaLicenca(c) { return !!c.extra && !(S.edu.pos || []).includes(c.ext
 function nomeLicenca(k) { return LICENCAS[k] || k; }
 
 function matchCarreira(c) {
+  if (c.anoMin && S.ano < c.anoMin) return 0;
   if (c.edu > S.edu.diploma) return 0;
   if (faltaLicenca(c)) return 0;
   let p = 34;

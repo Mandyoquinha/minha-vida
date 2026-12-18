@@ -98,6 +98,11 @@ PANELS.social = function () {
   const so = S.social;
   const nRep = S.repAno["postar"] || 0;
 
+  if (!socialDisponivel()) return { titulo: "📱 Social", sub: `${S.paisNome} · ${S.ano}`, itens: [
+    { hint: `🚫 <b>Rede social ainda não existe.</b> Estamos em ${S.ano} — as primeiras redes (Friendster, Orkut, Facebook) só nascem a partir de ${DATA.tecnologia.redeSocial}, e vídeo online a partir de ${DATA.tecnologia.video}. Viva offline: também isso é época.` },
+    { hint: `📅 Linha do tempo da tecnologia no jogo: internet <b>${DATA.tecnologia.internet}</b> · redes sociais <b>${DATA.tecnologia.redeSocial}</b> · vídeo <b>${DATA.tecnologia.video}</b> · smartphones <b>${DATA.tecnologia.smartphone}</b> · vídeos curtos <b>${DATA.tecnologia.tiktok}</b>.` }
+  ] };
+
   itens.push({ html: `<div class="card" style="display:flex;flex-direction:column;gap:8px">
     <div style="font-size:13px">👥 <b>${so.seguidores.toLocaleString("pt-BR")}</b> seguidores · 📝 ${so.posts.length} posts</div>
     <textarea id="postTxt" rows="3" maxlength="200" placeholder="O que está acontecendo na sua vida?" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-1);font-size:13px;resize:vertical"></textarea>
